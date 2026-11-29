@@ -3,13 +3,23 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, ImagePlus, Loader2, Plus, Star, X } from 'lucide-react';
+import { ImagePlus, Loader2, Minus, Plus, Star, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Field,
+  InlineError,
+  Section,
+  Select,
+  Textarea,
+  Toggle,
+} from '@/components/shared/form-primitives';
+import { readFileAsDataUrl } from '@/lib/image';
 import { useGetCategoriesQuery } from '@/store/api/categories-api';
 import {
   useCreateProductMutation,
+  useDeleteProductMutation,
   useGetProductQuery,
   useUpdateProductMutation,
 } from '@/store/api/products-api';
@@ -29,70 +39,6 @@ const USED_CONDITIONS = [
   { value: 'good', label: 'Good' },
   { value: 'fair', label: 'Fair' },
 ];
-
-// The API expects image URLs. Until the media upload endpoint exists, files are
-// kept as data URLs so a listing can still be previewed and published in mock mode.
-function readFileAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error('Could not read image'));
-    reader.readAsDataURL(file);
-  });
-}
-
-const fieldClass =
-  'h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30';
-
-function Section({ title, description, children }) {
-  return (
-    <section className="rounded-xl border border-border bg-card p-4 md:p-5">
-      <div className="mb-4 flex flex-col gap-0.5">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        {description && <p className="text-xs text-muted-foreground">{description}</p>}
-      </div>
-      <div className="flex flex-col gap-4">{children}</div>
-    </section>
-  );
-}
-
-function Field({ label, htmlFor, hint, error, required, action, children }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={htmlFor} className="text-xs font-medium text-foreground">
-          {label}
-          {required && (
-            <span className="ml-0.5 text-destructive" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-        {action}
-      </div>
-      {children}
-      {error ? (
-        <p className="text-xs text-destructive">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function Select({ className, children, ...props }) {
-  return (
-    <div className="relative">
-      <select className={cn(fieldClass, 'appearance-none pr-8', className)} {...props}>
-        {children}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
-    </div>
-  );
-}
 
 function FormSkeleton() {
   return (
@@ -176,6 +122,10 @@ export function ProductForm({ productId }) {
   } = useGetProductQuery(productId, { skip: !productId });
   const [createProduct, { isLoading: isCreating }] = useCreateProductMutation();
   const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
+  // Separate hook so a one-tap stock save never blocks the main save button.
+  const [patchStock, { isLoading: isStockSaving }] = useUpdateProductMutation();
+  const [patchPrice, { isLoading: isPriceSaving }] = useUpdateProductMutation();
+  const [removeProduct, { isLoading: isDeleting }] = useDeleteProductMutation();
   const isSubmitting = isCreating || isUpdating;
   const categories = categoriesData?.data ?? [];
 
@@ -184,6 +134,10 @@ export function ProductForm({ productId }) {
   const [imageError, setImageError] = useState('');
   const [formError, setFormError] = useState('');
   const [errors, setErrors] = useState({});
+  const [quickNotice, setQuickNotice] = useState('');
+  const [quickError, setQuickError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [fields, setFields] = useState({
     name: '',
     brand: '',
@@ -306,6 +260,67 @@ export function ProductForm({ productId }) {
     addFiles(event.dataTransfer?.files);
   }
 
+  // One-tap restock: PATCHes only the stock field so it saves without touching
+  // the rest of the draft, then mirrors the new count into the form.
+  async function adjustStock(delta) {
+    const current = Math.max(0, Math.round(Number(fields.stock || 0)));
+    const next = Math.max(0, current + delta);
+    if (next === current || !productId) return;
+
+    setQuickError('');
+    setQuickNotice('');
+
+    try {
+      await patchStock({ id: productId, stock: next }).unwrap();
+      setField('stock', String(next));
+      setQuickNotice(`Saved  ${next} unit${next === 1 ? '' : 's'} in stock.`);
+    } catch (error) {
+      setQuickError(
+        error?.data?.message ?? error?.data?.error ?? 'Could not update stock. Please try again.',
+      );
+    }
+  }
+
+  // Price saves when the field loses focus (or on Enter), so a new price never
+  // needs the full listing save. Only the price field is PATCHed.
+  async function savePrice() {
+    const raw = String(fields.price).trim();
+    const value = Number(raw);
+
+    if (raw === '' || Number.isNaN(value) || value < 0) {
+      setQuickError('Enter a valid price in NPR.');
+      return;
+    }
+
+    if (!productId || value === savedPrice) return;
+
+    setQuickError('');
+    setQuickNotice('');
+
+    try {
+      await patchPrice({ id: productId, price: value }).unwrap();
+      setField('price', String(value));
+      setQuickNotice(`Saved — Rs. ${value.toLocaleString('en-IN')} per unit.`);
+    } catch (error) {
+      setQuickError(
+        error?.data?.message ?? error?.data?.error ?? 'Could not update the price. Try again.',
+      );
+    }
+  }
+
+  async function handleDelete() {
+    setDeleteError('');
+
+    try {
+      await removeProduct(productId).unwrap();
+      router.push('/products');
+    } catch (error) {
+      setDeleteError(
+        error?.data?.message ?? error?.data?.error ?? 'Could not delete this product. Try again.',
+      );
+    }
+  }
+
   function validate() {
     const next = {};
     if (!fields.name.trim()) next.name = 'Give this product a name.';
@@ -393,402 +408,553 @@ export function ProductForm({ productId }) {
       ? `Rs. ${Number(fields.price).toLocaleString('en-IN')}`
       : 'Rs. 0';
   const categoryName = categories.find((category) => category._id === fields.category)?.name;
+  const stockValue = Math.max(0, Math.round(Number(fields.stock || 0)));
+  const savedPrice = productData?.data?.price;
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]"
-    >
-      <div className="flex min-w-0 flex-col gap-5">
-        <Section title="Photos" description="The first photo is the cover shown in your catalog.">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            onDragEnter={handleDragEnter}
-            onDragOver={(event) => event.preventDefault()}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={cn(
-              'flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors',
-              isDragging
-                ? 'border-primary bg-primary/5'
-                : 'border-border bg-muted/30 hover:border-primary/50 hover:bg-muted/60',
-            )}
-          >
-            <span className="flex size-10 items-center justify-center rounded-full bg-background text-muted-foreground">
-              <ImagePlus className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-sm font-medium text-foreground">
-              Drag photos here, or click to browse
-            </span>
-            <span className="text-xs text-muted-foreground">
-              JPG, PNG or WebP · up to 5 MB each · max {MAX_IMAGES} photos
-            </span>
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            onChange={(event) => {
-              addFiles(event.target.files);
-              event.target.value = '';
-            }}
-          />
-
-          {images.length > 0 && (
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {images.map((image, index) => (
-                <li
-                  key={image.id}
-                  className="relative overflow-hidden rounded-lg border border-border bg-muted"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={image.url}
-                    alt={image.name}
-                    className="aspect-square w-full object-cover"
-                  />
-
-                  {index === 0 ? (
-                    <span className="absolute top-1 left-1 rounded-full bg-foreground/80 px-1.5 py-0.5 text-[10px] font-semibold text-background">
-                      Cover
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {isEditing && (
+            <Section title="Price & stock">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="quickPrice" className="text-xs font-medium text-foreground">
+                    Price per unit
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
+                      Rs.
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => makePrimary(image.id)}
-                      aria-label={`Use ${image.name} as the cover photo`}
-                      className="absolute top-1 left-1 rounded-full bg-background/90 p-1 text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      <Star className="size-3" aria-hidden="true" />
-                    </button>
-                  )}
+                    <Input
+                      id="quickPrice"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="1"
+                      value={fields.price}
+                      onChange={(event) => setField('price', event.target.value)}
+                      onBlur={savePrice}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        savePrice();
+                      }}
+                      placeholder="0"
+                      aria-invalid={Boolean(quickError)}
+                      className="h-9 pl-9 pr-9"
+                    />
+                    {isPriceSaving && (
+                      <Loader2
+                        className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                </div>
 
-                  <button
-                    type="button"
-                    onClick={() => removeImage(image.id)}
-                    aria-label={`Remove ${image.name}`}
-                    className="absolute top-1 right-1 rounded-full bg-background/90 p-1 text-muted-foreground transition-colors hover:text-destructive"
-                  >
-                    <X className="size-3" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-foreground">Stock</span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-lg"
+                      aria-label="Decrease stock by one"
+                      onClick={() => adjustStock(-1)}
+                      disabled={isStockSaving || stockValue === 0}
+                    >
+                      <Minus aria-hidden="true" />
+                    </Button>
+                    <span className="min-w-14 text-center text-lg font-semibold tabular-nums text-foreground">
+                      {stockValue}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-lg"
+                      aria-label="Increase stock by one"
+                      onClick={() => adjustStock(1)}
+                      disabled={isStockSaving}
+                    >
+                      {isStockSaving ? (
+                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Plus aria-hidden="true" />
+                      )}
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      unit{stockValue === 1 ? '' : 's'} in stock
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {quickError ? (
+                <InlineError>{quickError}</InlineError>
+              ) : quickNotice ? (
+                <p className="text-xs text-muted-foreground">{quickNotice}</p>
+              ) : stockValue === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Out of stock — customers can’t buy this until you add units.
+                </p>
+              ) : null}
+            </Section>
           )}
 
-          {imageError && <p className="text-xs text-destructive">{imageError}</p>}
-        </Section>
-
-        <Section title="Product details" description="What customers see on the product page.">
-          <Field label="Product name" htmlFor="name" required error={errors.name}>
-            <Input
-              id="name"
-              value={fields.name}
-              onChange={(event) => setField('name', event.target.value)}
-              placeholder="e.g. Mansuli Basmati Rice (25kg Bag)"
-              className="h-9"
-              aria-invalid={Boolean(errors.name)}
-            />
-          </Field>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Brand" htmlFor="brand" hint="Leave empty for unbranded items.">
-              <Input
-                id="brand"
-                value={fields.brand}
-                onChange={(event) => setField('brand', event.target.value)}
-                placeholder="e.g. Mansuli"
-                className="h-9"
-              />
-            </Field>
-
-            <Field
-              label="Category"
-              htmlFor="category"
-              hint={isLoadingCategories ? 'Loading categories…' : undefined}
-              action={
-                <Link
-                  href="/categories/manage"
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                >
-                  <Plus className="size-3" aria-hidden="true" />
-                  Add category
-                </Link>
-              }
+          <Section title="Photos" description="The first photo is the cover shown in your catalog.">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              onDragEnter={handleDragEnter}
+              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={cn(
+                'flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors',
+                isDragging
+                  ? 'border-primary bg-primary/5'
+                  : 'border-border bg-muted/30 hover:border-primary/50 hover:bg-muted/60',
+              )}
             >
-              <Select
-                id="category"
-                value={fields.category}
-                onChange={(event) => setField('category', event.target.value)}
-                disabled={isLoadingCategories}
-              >
-                <option value="">Select a category</option>
-                {categories.map((category) => (
-                  <option key={category._id} value={category._id}>
-                    {category.name}
-                  </option>
+              <span className="flex size-10 items-center justify-center rounded-full bg-background text-muted-foreground">
+                <ImagePlus className="size-5" aria-hidden="true" />
+              </span>
+              <span className="text-sm font-medium text-foreground">
+                Drag photos here, or click to browse
+              </span>
+              <span className="text-xs text-muted-foreground">
+                JPG, PNG or WebP · up to 5 MB each · max {MAX_IMAGES} photos
+              </span>
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(event) => {
+                addFiles(event.target.files);
+                event.target.value = '';
+              }}
+            />
+
+            {images.length > 0 && (
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {images.map((image, index) => (
+                  <li
+                    key={image.id}
+                    className="relative overflow-hidden rounded-lg border border-border bg-muted"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={image.url}
+                      alt={image.name}
+                      className="aspect-square w-full object-cover"
+                    />
+
+                    {index === 0 ? (
+                      <span className="absolute top-1 left-1 rounded-full bg-foreground/80 px-1.5 py-0.5 text-[10px] font-semibold text-background">
+                        Cover
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => makePrimary(image.id)}
+                        aria-label={`Use ${image.name} as the cover photo`}
+                        className="absolute top-1 left-1 rounded-full bg-background/90 p-1 text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <Star className="size-3" aria-hidden="true" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => removeImage(image.id)}
+                      aria-label={`Remove ${image.name}`}
+                      className="absolute top-1 right-1 rounded-full bg-background/90 p-1 text-muted-foreground transition-colors hover:text-destructive"
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  </li>
                 ))}
-              </Select>
-            </Field>
-          </div>
+              </ul>
+            )}
 
-          <Field
-            label="Description"
-            htmlFor="description"
-            required
-            error={errors.description}
-            hint="Condition, size, what's in the box — anything a buyer should know."
-          >
-            <textarea
-              id="description"
-              rows={4}
-              value={fields.description}
-              onChange={(event) => setField('description', event.target.value)}
-              placeholder="Describe the product in a few sentences…"
-              aria-invalid={Boolean(errors.description)}
-              className={cn(fieldClass, 'min-h-24 resize-y py-2')}
-            />
-          </Field>
-        </Section>
+            {imageError && <InlineError>{imageError}</InlineError>}
+          </Section>
 
-        <Section title="Pricing & inventory" description="Prices are in Nepali rupees (NPR).">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Price"
-              htmlFor="price"
-              required
-              error={errors.price}
-              hint="Selling price per unit."
-            >
-              <div className="relative">
-                <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
-                  Rs.
-                </span>
-                <Input
-                  id="price"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="1"
-                  value={fields.price}
-                  onChange={(event) => setField('price', event.target.value)}
-                  placeholder="0"
-                  aria-invalid={Boolean(errors.price)}
-                  className="h-9 pl-9"
-                />
-              </div>
-            </Field>
-
-            <Field
-              label="Stock"
-              htmlFor="stock"
-              error={errors.stock}
-              hint="How many units you have."
-            >
+          <Section title="Product details" description="What customers see on the product page.">
+            <Field label="Product name" htmlFor="name" required error={errors.name}>
               <Input
-                id="stock"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={fields.stock}
-                onChange={(event) => setField('stock', event.target.value)}
-                placeholder="0"
-                aria-invalid={Boolean(errors.stock)}
+                id="name"
+                value={fields.name}
+                onChange={(event) => setField('name', event.target.value)}
+                placeholder="e.g. Mansuli Basmati Rice (25kg Bag)"
                 className="h-9"
+                aria-invalid={Boolean(errors.name)}
               />
             </Field>
-          </div>
-        </Section>
 
-        <Section
-          title="Type & condition"
-          description="Used items need a condition and, ideally, known defects."
-        >
-          <div className="grid grid-cols-2 gap-2">
-            {PRODUCT_TYPES.map((type) => {
-              const active = fields.productType === type.value;
-
-              return (
-                <button
-                  key={type.value}
-                  type="button"
-                  onClick={() => setField('productType', type.value)}
-                  aria-pressed={active}
-                  className={cn(
-                    'flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
-                    active
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-background hover:bg-muted',
-                  )}
-                >
-                  <span className="text-sm font-medium text-foreground">{type.label}</span>
-                  <span className="text-[11px] text-muted-foreground">{type.hint}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {isUsed && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Condition" htmlFor="usedCondition">
-                <Select
-                  id="usedCondition"
-                  value={fields.usedCondition}
-                  onChange={(event) => setField('usedCondition', event.target.value)}
-                >
-                  <option value="">Select a condition</option>
-                  {USED_CONDITIONS.map((condition) => (
-                    <option key={condition.value} value={condition.value}>
-                      {condition.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-
-              <Field label="Product age" htmlFor="productAge" hint="e.g. 1 year 4 months">
+              <Field label="Brand" htmlFor="brand" hint="Leave empty for unbranded items.">
                 <Input
-                  id="productAge"
-                  value={fields.productAge}
-                  onChange={(event) => setField('productAge', event.target.value)}
-                  placeholder="1 year 4 months"
+                  id="brand"
+                  value={fields.brand}
+                  onChange={(event) => setField('brand', event.target.value)}
+                  placeholder="e.g. Mansuli"
                   className="h-9"
                 />
               </Field>
 
-              <div className="sm:col-span-2">
-                <Field
-                  label="Defects"
-                  htmlFor="defects"
-                  hint="Buyers can see this, so be specific."
+              <Field
+                label="Category"
+                htmlFor="category"
+                hint={isLoadingCategories ? 'Loading categories…' : undefined}
+                action={
+                  <Link
+                    href="/categories/manage"
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    <Plus className="size-3" aria-hidden="true" />
+                    Add category
+                  </Link>
+                }
+              >
+                <Select
+                  id="category"
+                  value={fields.category}
+                  onChange={(event) => setField('category', event.target.value)}
+                  disabled={isLoadingCategories}
                 >
-                  <textarea
-                    id="defects"
-                    rows={3}
-                    value={fields.defects}
-                    onChange={(event) => setField('defects', event.target.value)}
-                    placeholder="e.g. Minor scuff on the bottom-left corner."
-                    className={cn(fieldClass, 'min-h-20 resize-y py-2')}
+                  <option value="">Select a category</option>
+                  {categories.map((category) => (
+                    <option key={category._id} value={category._id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+
+            <Field
+              label="Description"
+              htmlFor="description"
+              required
+              error={errors.description}
+              hint="Condition, size, what's in the box — anything a buyer should know."
+            >
+              <Textarea
+                id="description"
+                rows={4}
+                value={fields.description}
+                onChange={(event) => setField('description', event.target.value)}
+                placeholder="Describe the product in a few sentences…"
+                aria-invalid={Boolean(errors.description)}
+                className="min-h-24"
+              />
+            </Field>
+          </Section>
+
+          <Section title="Pricing & inventory" description="Prices are in Nepali rupees (NPR).">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Price"
+                htmlFor="price"
+                required
+                error={errors.price}
+                hint="Selling price per unit."
+              >
+                <div className="relative">
+                  <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
+                    Rs.
+                  </span>
+                  <Input
+                    id="price"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="1"
+                    value={fields.price}
+                    onChange={(event) => setField('price', event.target.value)}
+                    placeholder="0"
+                    aria-invalid={Boolean(errors.price)}
+                    className="h-9 pl-9"
+                  />
+                </div>
+              </Field>
+
+              <Field
+                label="Stock"
+                htmlFor="stock"
+                error={errors.stock}
+                hint="How many units you have."
+              >
+                <Input
+                  id="stock"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1"
+                  value={fields.stock}
+                  onChange={(event) => setField('stock', event.target.value)}
+                  placeholder="0"
+                  aria-invalid={Boolean(errors.stock)}
+                  className="h-9"
+                />
+              </Field>
+            </div>
+          </Section>
+
+          <Section
+            title="Type & condition"
+            description="Used items need a condition and, ideally, known defects."
+          >
+            <div className="grid grid-cols-2 gap-2">
+              {PRODUCT_TYPES.map((type) => {
+                const active = fields.productType === type.value;
+
+                return (
+                  <button
+                    key={type.value}
+                    type="button"
+                    onClick={() => setField('productType', type.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      'flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
+                      active
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-background hover:bg-muted',
+                    )}
+                  >
+                    <span className="text-sm font-medium text-foreground">{type.label}</span>
+                    <span className="text-[11px] text-muted-foreground">{type.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {isUsed && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Condition" htmlFor="usedCondition">
+                  <Select
+                    id="usedCondition"
+                    value={fields.usedCondition}
+                    onChange={(event) => setField('usedCondition', event.target.value)}
+                  >
+                    <option value="">Select a condition</option>
+                    {USED_CONDITIONS.map((condition) => (
+                      <option key={condition.value} value={condition.value}>
+                        {condition.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+
+                <Field label="Product age" htmlFor="productAge" hint="e.g. 1 year 4 months">
+                  <Input
+                    id="productAge"
+                    value={fields.productAge}
+                    onChange={(event) => setField('productAge', event.target.value)}
+                    placeholder="1 year 4 months"
+                    className="h-9"
                   />
                 </Field>
+
+                <div className="sm:col-span-2">
+                  <Field
+                    label="Defects"
+                    htmlFor="defects"
+                    hint="Buyers can see this, so be specific."
+                  >
+                    <Textarea
+                      id="defects"
+                      rows={3}
+                      value={fields.defects}
+                      onChange={(event) => setField('defects', event.target.value)}
+                      placeholder="e.g. Minor scuff on the bottom-left corner."
+                      className="min-h-20"
+                    />
+                  </Field>
+                </div>
+              </div>
+            )}
+          </Section>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
+          <div className="rounded-xl border border-border bg-card p-4">
+            <h2 className="text-sm font-semibold text-foreground">Listing preview</h2>
+
+            <div className="mt-3 flex gap-3">
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground">
+                {images[0] ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={images[0].url}
+                    alt={images[0].name}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus className="size-5" aria-hidden="true" />
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {fields.name.trim() || 'Product name'}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {categoryName || 'No category'} · {isUsed ? 'Used' : 'New'}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-foreground">{priceLabel}</p>
+              </div>
+            </div>
+
+            <dl className="mt-4 flex flex-col gap-2 border-t border-border pt-3 text-xs">
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">Stock</dt>
+                <dd className="font-medium text-foreground">
+                  {fields.stock.trim() === '' ? '0 units' : `${fields.stock} units`}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">Photos</dt>
+                <dd className="font-medium text-foreground">
+                  {images.length} / {MAX_IMAGES}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-foreground">Available for sale</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Hide it from customers without deleting it.
+                </p>
+              </div>
+              <Toggle
+                checked={fields.isAvailable}
+                onChange={() => setField('isAvailable', !fields.isAvailable)}
+                label="Available for sale"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {formError && <InlineError>{formError}</InlineError>}
+
+            <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Plus className="size-4" aria-hidden="true" />
+              )}
+              {isSubmitting
+                ? isEditing
+                  ? 'Saving…'
+                  : 'Publishing…'
+                : isEditing
+                  ? 'Save changes'
+                  : 'Publish product'}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-10 w-full"
+              render={<Link href="/products" />}
+              nativeButton={false}
+            >
+              Cancel
+            </Button>
+          </div>
+
+          <p className="text-[11px] text-muted-foreground">
+            {isEditing
+              ? 'Changes are saved to this listing on your vendor account, Himalayan Mart.'
+              : 'This listing is created under your vendor account, Himalayan Mart.'}
+          </p>
+        </aside>
+      </div>
+
+      {isEditing && (
+        <section className="rounded-xl border border-destructive/30 bg-card p-4 md:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <Trash2 className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-foreground">Delete product</h2>
+                <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
+                  Removes this listing from your store for good. Past orders keep their own record.
+                </p>
+              </div>
+            </div>
+
+            {!confirmDelete && (
+              <Button
+                type="button"
+                variant="destructive"
+                size="lg"
+                className="shrink-0 self-start"
+                onClick={() => {
+                  setDeleteError('');
+                  setConfirmDelete(true);
+                }}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Delete product
+              </Button>
+            )}
+          </div>
+
+          {confirmDelete && (
+            <div className="mt-4 flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs font-medium text-foreground">
+                Delete “{fields.name.trim() || 'this product'}” permanently? This can’t be undone.
+              </p>
+              <div className="flex shrink-0 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={isDeleting}
+                >
+                  Keep product
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="lg"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  )}
+                  {isDeleting ? 'Deleting…' : 'Delete permanently'}
+                </Button>
               </div>
             </div>
           )}
-        </Section>
-      </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold text-foreground">Listing preview</h2>
-
-          <div className="mt-3 flex gap-3">
-            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground">
-              {images[0] ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={images[0].url} alt={images[0].name} className="size-full object-cover" />
-              ) : (
-                <ImagePlus className="size-5" aria-hidden="true" />
-              )}
+          {deleteError && (
+            <div className="mt-2">
+              <InlineError>{deleteError}</InlineError>
             </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">
-                {fields.name.trim() || 'Product name'}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {categoryName || 'No category'} · {isUsed ? 'Used' : 'New'}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-foreground">{priceLabel}</p>
-            </div>
-          </div>
-
-          <dl className="mt-4 flex flex-col gap-2 border-t border-border pt-3 text-xs">
-            <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">Stock</dt>
-              <dd className="font-medium text-foreground">
-                {fields.stock.trim() === '' ? '0 units' : `${fields.stock} units`}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-muted-foreground">Photos</dt>
-              <dd className="font-medium text-foreground">
-                {images.length} / {MAX_IMAGES}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold text-foreground">Available for sale</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Hide it from customers without deleting it.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={fields.isAvailable}
-              aria-label="Available for sale"
-              onClick={() => setField('isAvailable', !fields.isAvailable)}
-              className={cn(
-                'relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors',
-                fields.isAvailable ? 'bg-primary' : 'bg-input',
-              )}
-            >
-              <span
-                className={cn(
-                  'absolute top-0.5 left-0.5 size-5 rounded-full bg-background shadow-sm transition-transform',
-                  fields.isAvailable && 'translate-x-5',
-                )}
-              />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          {formError && <p className="text-xs text-destructive">{formError}</p>}
-
-          <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting}>
-            {isSubmitting ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Plus className="size-4" aria-hidden="true" />
-            )}
-            {isSubmitting
-              ? isEditing
-                ? 'Saving…'
-                : 'Publishing…'
-              : isEditing
-                ? 'Save changes'
-                : 'Publish product'}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-10 w-full"
-            render={<Link href="/products" />}
-            nativeButton={false}
-          >
-            Cancel
-          </Button>
-        </div>
-
-        <p className="text-[11px] text-muted-foreground">
-          {isEditing
-            ? 'Changes are saved to this listing on your vendor account, Himalayan Mart.'
-            : 'This listing is created under your vendor account, Himalayan Mart.'}
-        </p>
-      </aside>
+          )}
+        </section>
+      )}
     </form>
   );
 }
