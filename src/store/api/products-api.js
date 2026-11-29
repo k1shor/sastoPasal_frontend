@@ -49,6 +49,15 @@ export const productsApi = baseApi.injectEndpoints({
       ],
     }),
 
+    deleteProduct: builder.mutation({
+      query: (id) => ({ url: `/products/${id}`, method: 'DELETE' }),
+      // Only the list needs refreshing — the editor navigates back to it.
+      invalidatesTags: [
+        { type: 'Product', id: 'LIST' },
+        { type: 'Category', id: 'LIST' },
+      ],
+    }),
+
     createProduct: builder.mutation({
       // Body is the Product schema without _id / seller / timestamps: the
       // backend fills those in. `images` are URL strings, so files must be
@@ -66,5 +75,6 @@ export const {
   useGetProductsQuery,
   useGetProductQuery,
   useCreateProductMutation,
+  useDeleteProductMutation,
   useUpdateProductMutation,
 } = productsApi;

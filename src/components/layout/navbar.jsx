@@ -1,12 +1,13 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Sun, Moon, Bell } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -17,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Logo } from '@/components/layout/logo';
 import { ProductSearch } from '@/components/shared/product-search';
+import { clearAuthCookie } from '@/lib/auth';
 
 const PAGE_TITLES = {
   products: 'Products',
@@ -52,7 +54,13 @@ function ThemeToggle() {
 export function Navbar() {
   const title = usePageTitle();
   const pathname = usePathname();
+  const router = useRouter();
   const showSearch = pathname.startsWith('/products');
+
+  function handleSignOut() {
+    clearAuthCookie();
+    router.replace('/login');
+  }
 
   return (
     <header className="sticky top-0 z-40 flex h-14 md:h-16 items-center gap-2 border-b border-border bg-card px-4 md:px-6">
@@ -120,17 +128,22 @@ export function Navbar() {
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuLabel>
-              <div className="flex flex-col leading-tight">
-                <span className="font-semibold">Himalayan Mart</span>
-                <span className="text-xs text-muted-foreground font-normal">Kalanki Branch</span>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>Store Settings</DropdownMenuItem>
-            <DropdownMenuItem>Account</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">Sign out</DropdownMenuItem>
+            {/* Base UI's GroupLabel needs a Menu.Group parent, otherwise the menu throws. */}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                <div className="flex flex-col leading-tight">
+                  <span className="font-semibold">Himalayan Mart</span>
+                  <span className="text-xs text-muted-foreground font-normal">Kalanki Branch</span>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>Store Settings</DropdownMenuItem>
+              <DropdownMenuItem>Account</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-destructive" onClick={handleSignOut}>
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

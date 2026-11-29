@@ -1,4 +1,4 @@
-import { Inter } from 'next/font/google';
+import { Inter, Poppins } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/layout/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -10,6 +10,14 @@ const inter = Inter({
   display: 'swap',
 });
 
+// Used by the auth screens (login / register) via the `font-poppins` utility.
+const poppins = Poppins({
+  variable: '--font-poppins-face',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
+
 export const metadata = {
   title: 'SastoPasal — Vendor Dashboard',
   description:
@@ -18,7 +26,11 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${poppins.variable} h-full`}
+      suppressHydrationWarning
+    >
       <body className="min-h-full" suppressHydrationWarning>
         <StoreProvider>
           <ThemeProvider

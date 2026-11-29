@@ -1,18 +1,21 @@
+import { SalesTable } from '@/components/sales/sales-table';
+
 export const metadata = {
-  title: 'Sales  SastoPasal',
-  description: 'View sales analytics, revenue reports, and performance metrics.',
+  title: 'Sales — SastoPasal',
+  description: 'Revenue and completed sales from delivered orders.',
 };
 
 export default function SalesPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center gap-3">
-      <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center">
-        <span className="text-primary text-xl">ICON</span>
+    <div className="flex flex-col gap-5">
+      <div className="min-w-0">
+        <h1 className="text-lg font-semibold text-foreground md:text-xl">Sales</h1>
+        <p className="text-sm text-muted-foreground">
+          Completed orders and the revenue they brought in.
+        </p>
       </div>
-      <h1 className="text-xl font-semibold text-foreground">Sales</h1>
-      <p className="text-sm text-muted-foreground max-w-sm">
-        Sales analytics and reporting will be built here.
-      </p>
+
+      <SalesTable />
     </div>
   );
 }
