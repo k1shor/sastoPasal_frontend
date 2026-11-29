@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ClipboardList, SearchX } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ClipboardList } from 'lucide-react';
 import { useGetOrdersQuery } from '@/store/api/orders-api';
+import { EmptyState, ErrorState, NoResultsState } from '@/components/shared/table-states';
 import { countOrdersByStatus, filterOrders } from '@/components/orders/order-display';
 import { OrderRow } from '@/components/orders/order-row';
 import { OrderTableHead } from '@/components/orders/order-table-head';
@@ -12,51 +12,6 @@ import { OrdersTableSkeleton } from '@/components/orders/orders-table-skeleton';
 import { OrdersToolbar } from '@/components/orders/orders-toolbar';
 
 const PER_PAGE = 5;
-
-function OrdersErrorState({ onRetry }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 py-16 text-center">
-      <p className="text-sm font-medium text-foreground">Could not load orders</p>
-      <p className="max-w-xs text-xs text-muted-foreground">
-        Something went wrong while fetching your orders. Try again.
-      </p>
-      <Button variant="outline" size="lg" onClick={onRetry}>
-        Retry
-      </Button>
-    </div>
-  );
-}
-
-function OrdersEmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 py-16 text-center">
-      <div className="flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-        <ClipboardList className="size-5" aria-hidden="true" />
-      </div>
-      <p className="text-sm font-medium text-foreground">No orders yet</p>
-      <p className="max-w-xs text-xs text-muted-foreground">
-        New orders will show up here as soon as customers place them.
-      </p>
-    </div>
-  );
-}
-
-function OrdersNoResults({ onClear }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 border-t border-border px-4 py-16 text-center">
-      <div className="mb-1 flex size-20 items-center justify-center rounded-2xl bg-muted">
-        <SearchX className="size-9 text-muted-foreground/50" aria-hidden="true" />
-      </div>
-      <p className="text-sm font-medium text-foreground">No data available</p>
-      <p className="max-w-xs text-xs text-muted-foreground">
-        No orders match this search or status filter. Try another term.
-      </p>
-      <Button variant="outline" onClick={onClear}>
-        Clear filters
-      </Button>
-    </div>
-  );
-}
 
 export function OrdersTable() {
   const { data, isLoading, isError, refetch } = useGetOrdersQuery();
@@ -91,8 +46,22 @@ export function OrdersTable() {
   };
 
   if (isLoading) return <OrdersTableSkeleton />;
-  if (isError) return <OrdersErrorState onRetry={refetch} />;
-  if (orders.length === 0) return <OrdersEmptyState />;
+  if (isError)
+    return (
+      <ErrorState
+        title="Could not load orders"
+        description="Something went wrong while fetching your orders. Try again."
+        onRetry={refetch}
+      />
+    );
+  if (orders.length === 0)
+    return (
+      <EmptyState
+        icon={ClipboardList}
+        title="No orders yet"
+        description="New orders will show up here as soon as customers place them."
+      />
+    );
 
   return (
     <section className="flex flex-col gap-4">
@@ -116,7 +85,14 @@ export function OrdersTable() {
           )}
         </table>
 
-        {filtered.length === 0 && <OrdersNoResults onClear={clearFilters} />}
+        {filtered.length === 0 && (
+          <NoResultsState
+            title="No data available"
+            description="No orders match this search or status filter. Try another term."
+            actionLabel="Clear filters"
+            onClear={clearFilters}
+          />
+        )}
 
         <OrdersPagination page={currentPage} totalPages={totalPages} onChange={setPage} />
       </div>
