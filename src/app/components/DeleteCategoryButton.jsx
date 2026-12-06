@@ -1,4 +1,3 @@
-
 "use client";
 
 import { deleteCategory } from "../lib/categoryApi";
