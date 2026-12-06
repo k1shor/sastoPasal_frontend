@@ -27,7 +27,7 @@ export const logoutUser = () => {
 export const getDashboardPath = (role) => {
     switch (Number(role)) {
         case 0:
-            return "/customer/dashboard";
+            return "/";
 
         case 1:
             return "/admin/dashboard";

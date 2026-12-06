@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
 import {
     getCurrentUser,
     logoutUser,
@@ -12,9 +13,9 @@ import {
 export default function Navbar() {
     const [userOpen, setUserOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const router = useRouter();
-
     const [user, setUser] = useState(null);
+
+    const router = useRouter();
 
     useEffect(() => {
         setUser(getCurrentUser());
@@ -31,6 +32,8 @@ export default function Navbar() {
     };
 
     const handleLogout = () => {
+        setUser(null);
+        setUserOpen(false);
         logoutUser();
     };
 
@@ -66,7 +69,8 @@ export default function Navbar() {
                     onClick={() => setUserOpen(!userOpen)}
                     style={styles.navButton}
                 >
-                    User {userOpen ? "▲" : "▼"}
+                    {user ? "My Account" : "User"}
+                    {userOpen ? " ▲" : " ▼"}
                 </button>
 
                 {userOpen && (
@@ -74,37 +78,66 @@ export default function Navbar() {
                         {user ? (
                             <>
                                 <p style={styles.userName}>
-                                    {user.username || user.email}
+                                    Welcome, {user.username || user.email}
                                 </p>
 
-                                <Link
-                                    href={getDashboardPath(user.role)}
-                                    style={styles.dropdownLink}
-                                    onClick={() => setUserOpen(false)}
-                                >
-                                    My Dashboard
-                                </Link>
+                                {Number(user.role) === 0 && (
+                                    <>
+                                        <Link href="/profile" style={styles.dropdownLink}>
+                                            My Profile
+                                        </Link>
+
+                                        <Link href="/orders" style={styles.dropdownLink}>
+                                            My Orders
+                                        </Link>
+
+                                        <Link href="/cart" style={styles.dropdownLink}>
+                                            My Cart
+                                        </Link>
+
+                                        <Link href="/wishlist" style={styles.dropdownLink}>
+                                            My Wishlist
+                                        </Link>
+
+                                        <Link href="/reviews" style={styles.dropdownLink}>
+                                            My Reviews
+                                        </Link>
+                                    </>
+                                )}
+
+                                {Number(user.role) === 1 && (
+                                    <Link
+                                        href={getDashboardPath(user.role)}
+                                        style={styles.dropdownLink}
+                                    >
+                                        Admin Dashboard
+                                    </Link>
+                                )}
+
+                                {Number(user.role) === 2 && (
+                                    <Link
+                                        href={getDashboardPath(user.role)}
+                                        style={styles.dropdownLink}
+                                    >
+                                        Seller Dashboard
+                                    </Link>
+                                )}
 
                                 <button
+                                    type="button"
                                     onClick={handleLogout}
-                                    style={styles.dropdownButton}
+                                    style={styles.logoutButton}
                                 >
                                     Logout
                                 </button>
                             </>
                         ) : (
                             <>
-                                <Link
-                                    href="/login"
-                                    style={styles.dropdownLink}
-                                >
+                                <Link href="/login" style={styles.dropdownLink}>
                                     Login
                                 </Link>
 
-                                <Link
-                                    href="/register"
-                                    style={styles.dropdownLink}
-                                >
+                                <Link href="/register" style={styles.dropdownLink}>
                                     Register
                                 </Link>
                             </>
@@ -136,49 +169,59 @@ const styles = {
         background: "#fff",
         color: "#222"
     },
+
     logo: {
         fontSize: "22px",
         fontWeight: "bold",
         color: "#222",
         textDecoration: "none"
     },
+
     links: {
         display: "flex",
         gap: "18px"
     },
+
     link: {
         color: "#222",
         textDecoration: "none",
         fontSize: "14px"
     },
+
     searchForm: {
         display: "flex",
         gap: "5px"
     },
+
     searchInput: {
         width: "170px",
         padding: "8px",
         border: "1px solid #999"
     },
+
     searchButton: {
         padding: "8px 12px",
         background: "#eee",
         border: "1px solid #777",
         cursor: "pointer"
     },
+
     userContainer: {
         position: "relative"
     },
+
     navButton: {
         background: "#fff",
         border: "1px solid #999",
-        padding: "8px 12px"
+        padding: "8px 12px",
+        cursor: "pointer"
     },
+
     dropdown: {
         position: "absolute",
         top: "38px",
         right: 0,
-        minWidth: "150px",
+        minWidth: "180px",
         background: "#fff",
         border: "1px solid #ccc",
         padding: "10px",
@@ -187,20 +230,26 @@ const styles = {
         flexDirection: "column",
         gap: "10px"
     },
+
     dropdownLink: {
         color: "#222",
         textDecoration: "none",
         padding: "5px"
     },
-    dropdownButton: {
-        textAlign: "left",
-        background: "#eee",
-        border: "1px solid #ccc",
-        padding: "7px"
-    },
+
     userName: {
         margin: 0,
         fontWeight: "bold",
-        fontSize: "13px"
+        fontSize: "13px",
+        borderBottom: "1px solid #ddd",
+        paddingBottom: "8px"
+    },
+
+    logoutButton: {
+        textAlign: "left",
+        background: "#eee",
+        border: "1px solid #ccc",
+        padding: "8px",
+        cursor: "pointer"
     }
 };
