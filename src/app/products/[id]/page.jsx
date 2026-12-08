@@ -41,6 +41,10 @@ export default async function ProductDetailsPage({params}){
 
             <p>Brand: {product.product_brand}</p>
 
+           <p>Category: {product.category?.category_name || "Not Available"}</p>
+
+            <p> Subcategory: {product.subCategory?.category_name || "Not available"} </p>
+
             <p>Condition: {product.product_condition}</p>
 
             <p>Stock: {product.count_in_stock}</p>

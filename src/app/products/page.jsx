@@ -1,7 +1,7 @@
 "use client";
 
 // useState lets us store and update values inside the page
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ProductCard from "@/app/components/ProductCard";
 
 // Fetch all products from the backend API
@@ -67,6 +67,10 @@ export default function ProductsPage(){
     const [minPrice, setMinPrice] = useState("")
     const [maxPrice, setMaxPrice] = useState("")
     const [sortBy, setSortBy] = useState("")
+
+    useEffect(() => {
+        handleGetAllProducts()
+    }, [])
     
     {/*Sort Products*/}
     function sortProducts(){

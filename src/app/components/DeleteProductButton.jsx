@@ -13,7 +13,7 @@ export default function DeleteProductButton({ productId }) {
         }
 
         const response = await fetch(
-             `${process.env.NEXT_PUBLIC_API_URL}/api/product/${id}`,
+             `${process.env.NEXT_PUBLIC_API_URL}/api/product/${productId}`,
             {
                 method: "DELETE",
             }

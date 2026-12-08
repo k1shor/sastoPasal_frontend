@@ -20,6 +20,11 @@ export default function EditProductPage({ params }) {
     const [repairHistory, setRepairHistory] = useState("")
     const [accessories, setAccessories] = useState("")
     const [images, setImages] = useState([])
+
+    const [categories, setCategories] = useState([])
+    const [selectedCategory, setSelectedCategory] = useState("")
+    const [selectedSubCategory, setSelectedSubCategory] = useState("")
+
     const [message, setMessage] = useState("")
     const [error, setError] = useState("")
     
@@ -36,6 +41,8 @@ export default function EditProductPage({ params }) {
             formData.append("product_price", price)
             formData.append("count_in_stock", stock)
             formData.append("product_condition", condition)
+            formData.append("category", selectedCategory)
+            formData.append("subCategory", selectedSubCategory)
 
             for (const image of images) {
                 formData.append("product_image", image)
@@ -86,6 +93,36 @@ export default function EditProductPage({ params }) {
         getProduct()
     }, [id])
 
+
+    useEffect(() => {
+        async function fetchCategories() {
+            try {
+                const response = await fetch(
+                    "http://localhost:5000/api/category/getallcategories"
+                )
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch categories")
+                }
+
+                const data = await response.json()
+                setCategories(data)
+            } catch (error) {
+                setError(error.message)
+            }
+        }
+
+        fetchCategories()
+    }, [])
+
+    const parentCategories = categories.filter(
+        (category) => category.parent_category === null
+    )
+
+    const subCategories = categories.filter(
+        (category) => category.parent_category?._id === selectedCategory
+    )
+
     useEffect(() => {
         if (product) {
             setProductName(product.product_name || "")
@@ -99,6 +136,8 @@ export default function EditProductPage({ params }) {
             setDefects(product.defects || "")
             setRepairHistory(product.repairHistory || "")
             setAccessories(product.accessories || "")
+            setSelectedCategory(product.category?._id || "")
+            setSelectedSubCategory(product.subCategory?._id || "")
         }
     }, [product])
 
@@ -142,6 +181,46 @@ export default function EditProductPage({ params }) {
                             value={brand}
                             onChange={(event) => setBrand(event.target.value)}
                         />
+                    </div><br/>
+
+                    {/* Category */}
+                    <div>
+                        <label>Category</label>
+                        <select
+                            value={selectedCategory}
+                            onChange={(event) => {
+                                setSelectedCategory(event.target.value)
+                                setSelectedSubCategory("")
+                            }}
+                            required
+                        >
+                            <option value="">Select Category</option>
+
+                            {parentCategories.map((category) => (
+                                <option key={category._id} value={category._id}>
+                                    {category.category_name}
+                                </option>
+                            ))}
+                        </select>
+                    </div><br/>
+
+                    {/* Subcategory */}
+                    <div>
+                        <label>Subcategory</label>
+                        <select
+                            value={selectedSubCategory}
+                            onChange={(event) => setSelectedSubCategory(event.target.value)}
+                            disabled={!selectedCategory}
+                            required
+                        >
+                            <option value="">Select Subcategory</option>
+
+                            {subCategories.map((category) => (
+                                <option key={category._id} value={category._id}>
+                                    {category.category_name}
+                                </option>
+                            ))}
+                        </select>
                     </div><br/>
 
                     {/* Price */}
