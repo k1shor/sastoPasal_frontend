@@ -1,112 +1,104 @@
+
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { logoutUser } from "../lib/auth";
 
+const menus = {
+    0: [
+        { name: "Dashboard", link: "/customer/dashboard", icon: "⌂" },
+        { name: "Browse Products", link: "/products", icon: "▦" },
+        { name: "Categories", link: "/categories", icon: "▤" },
+        { name: "My Cart", link: "/customer/cart", icon: "🛒" },
+        { name: "Wishlist", link: "/customer/wishlist", icon: "♡" },
+        { name: "My Orders", link: "/customer/orders", icon: "▣" },
+        { name: "My Reviews", link: "/customer/reviews", icon: "☆" },
+        { name: "My Profile", link: "/customer/profile", icon: "○" }
+    ],
+
+    1: [
+        { name: "Dashboard", link: "/admin/dashboard", icon: "⌂" },
+        { name: "Manage Users", link: "/admin/users", icon: "♙" },
+        { name: "Seller Verification", link: "/admin/verifications", icon: "✓" },
+        { name: "Categories", link: "/categories", icon: "▤" },
+        { name: "Products", link: "/admin/products", icon: "▦" },
+        { name: "Orders", link: "/admin/orders", icon: "▣" }
+    ],
+
+    2: [
+        { name: "Dashboard", link: "/seller/dashboard", icon: "⌂" },
+        { name: "My Products", link: "/seller/products", icon: "▦" },
+        { name: "Add Product", link: "/seller/products/add", icon: "+" },
+        { name: "Inventory", link: "/seller/inventory", icon: "▤" },
+        { name: "My Orders", link: "/seller/orders", icon: "▣" },
+        { name: "Sales", link: "/seller/sales", icon: "↗" },
+        { name: "My Profile", link: "/customer/profile", icon: "○" },
+        { name: "Categories", link: "/categories", icon: "▤" }
+    ]
+};
+
+const roleNames = {
+    0: "Customer",
+    1: "Administrator",
+    2: "Seller"
+};
+
 export default function DashboardSidebar({ role }) {
-
-    const menus = {
-        0: [
-            { name: "Dashboard", link: "/customer/dashboard" },
-            { name: "Browse Products", link: "/products" },
-            { name: "Categories", link: "/categories" },
-            { name: "My Cart", link: "/customer/cart" },
-            { name: "My Orders", link: "/customer/orders" },
-            { name: "My Profile", link: "/customer/profile" }
-        ],
-
-        1: [
-            { name: "Dashboard", link: "/admin/dashboard" },
-            { name: "Manage Users", link: "/admin/users" },
-            { name: "Manage Products", link: "/products" },
-            { name: "Manage Categories", link: "/categories" },
-            { name: "Manage Orders", link: "/admin/orders" },
-            { name: "Seller Management", link: "/admin/sellers" }
-        ],
-
-        2: [
-            { name: "Dashboard", link: "/seller/dashboard" },
-            { name: "My Products", link: "/seller/products" },
-            { name: "Add Product", link: "/products/add" },
-            { name: "Inventory", link: "/seller/inventory" },
-            { name: "My Sales", link: "/seller/sales" },
-            { name: "My Orders", link: "/seller/orders" }
-        ]
-    };
-
-    const roleNames = {
-        0: "Customer",
-        1: "Admin",
-        2: "Seller"
-    };
-
-    const selectedMenus = menus[Number(role)] || [];
+    const pathname = usePathname();
+    const currentRole = Number(role);
+    const selectedMenus = menus[currentRole] || [];
 
     return (
-        <aside style={styles.sidebar}>
+        <aside className="dashboard-sidebar">
 
-            <h2>Sasto Pasal</h2>
+            <Link href="/" className="sidebar-logo">
+                <span className="logo-icon">S</span>
+                Sasto Pasal
+            </Link>
 
-            <p style={styles.role}>
-                {roleNames[Number(role)]} Panel
-            </p>
+            <div className="sidebar-role">
+                {roleNames[currentRole]} Panel
+            </div>
 
-            <nav style={styles.nav}>
-                {selectedMenus.map((item) => (
-                    <Link
-                        key={item.name}
-                        href={item.link}
-                        style={styles.link}
-                    >
-                        {item.name}
-                    </Link>
-                ))}
+            <nav className="sidebar-nav">
+                {selectedMenus.map((item) => {
+                    const active =
+                        pathname === item.link ||
+                        (item.link !== "/" &&
+                            pathname.startsWith(item.link + "/"));
+
+                    return (
+                        <Link
+                            href={item.link}
+                            key={item.name}
+                            className={`sidebar-link ${active ? "active" : ""}`}
+                        >
+                            <span className="sidebar-icon">
+                                {item.icon}
+                            </span>
+                            {item.name}
+                        </Link>
+                    );
+                })}
             </nav>
 
-            <button
-                onClick={logoutUser}
-                style={styles.logout}
-            >
-                Logout
-            </button>
+            <div className="sidebar-bottom">
+
+                <Link href="/" className="sidebar-link">
+                    <span className="sidebar-icon">⌂</span>
+                    Visit Marketplace
+                </Link>
+
+                <button
+                    onClick={logoutUser}
+                    className="sidebar-logout"
+                >
+                    ↪ Logout
+                </button>
+
+            </div>
 
         </aside>
     );
 }
-
-const styles = {
-    sidebar: {
-        width: "230px",
-        minHeight: "100%",
-        background: "#166534",
-        color: "white",
-        padding: "25px 15px",
-        display: "flex",
-        flexDirection: "column"
-    },
-    role: {
-        color: "#dcfce7",
-        marginBottom: "25px"
-    },
-    nav: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "10px"
-    },
-    link: {
-        color: "white",
-        textDecoration: "none",
-        padding: "12px",
-        borderRadius: "5px",
-        background: "rgba(255,255,255,0.1)"
-    },
-    logout: {
-        marginTop: "auto",
-        padding: "12px",
-        border: "none",
-        borderRadius: "5px",
-        background: "#dc2626",
-        color: "white",
-        cursor: "pointer"
-    }
-};

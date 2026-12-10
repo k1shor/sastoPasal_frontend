@@ -1,25 +1,30 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { getCategoryDetails } from "../../lib/categoryApi";
+import { getCurrentUser } from "../../lib/auth";
 
 export default function CategoryDetailsPage() {
     const { id } = useParams();
 
     const [category, setCategory] = useState(null);
     const [children, setChildren] = useState([]);
+    const [role, setRole] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
     useEffect(() => {
-        const fetchDetails = async () => {
+        const user = getCurrentUser();
+        setRole(user ? Number(user.role) : null);
+
+        const loadDetails = async () => {
             try {
                 const data = await getCategoryDetails(id);
-
                 setCategory(data.category);
-                setChildren(data.children);
+                setChildren(data.children || []);
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -27,140 +32,102 @@ export default function CategoryDetailsPage() {
             }
         };
 
-        if (id) fetchDetails();
+        if (id) loadDetails();
     }, [id]);
 
     if (loading) {
-        return <p style={{ padding: "30px" }}>Loading...</p>;
+        return <main className="management-page">Loading category...</main>;
     }
 
     if (error || !category) {
         return (
-            <div style={{ padding: "30px" }}>
-                <p style={{ color: "red" }}>
-                    {error || "Category not found"}
-                </p>
-                <Link href="/categories">Back to Categories</Link>
-            </div>
+            <main className="management-page">
+                <p className="error-message">{error || "Category not found."}</p>
+                <Link href="/categories" className="secondary-button">
+                    Back to Categories
+                </Link>
+            </main>
         );
     }
 
-    return (
-        <div style={styles.container}>
+    const parent = category.parent_category;
+    const isAdmin = role === 1;
 
-            <Link href="/categories" style={styles.back}>
+    return (
+        <main className="management-page">
+            <Link href="/categories" className="back-link">
                 ← Back to Categories
             </Link>
 
-            <h1>Category Details</h1>
-
-            <div style={styles.card}>
-
-                {category.category_image && (
+            <section className="detail-card">
+                {category.category_image ? (
                     <img
                         src={category.category_image}
                         alt={category.category_name}
-                        style={styles.image}
+                        className="detail-image"
                     />
+                ) : (
+                    <div className="detail-image-placeholder">
+                        No category image
+                    </div>
                 )}
 
-                <h2>{category.category_name}</h2>
+                <div className="detail-content">
+                    <span className={
+                        category.is_active
+                            ? "status-active"
+                            : "status-inactive"
+                    }>
+                        {category.is_active ? "Active" : "Inactive"}
+                    </span>
 
-                <p>
-                    <strong>Category ID:</strong> {category._id}
-                </p>
+                    <h1>{category.category_name}</h1>
 
-                <p>
-                    <strong>Parent Category:</strong>{" "}
-                    {category.parent_category?.category_name || "Main Category"}
-                </p>
+                    <p>
+                        Parent Category:{" "}
+                        {parent?.category_name || "Main Category"}
+                    </p>
 
-                <p>
-                    <strong>Status:</strong>{" "}
-                    {category.is_active ? "Active" : "Inactive"}
-                </p>
+                    <p>
+                        Created:{" "}
+                        {category.createdAt
+                            ? new Date(category.createdAt).toLocaleDateString()
+                            : "Not available"}
+                    </p>
 
-                <p>
-                    <strong>Created:</strong>{" "}
-                    {new Date(category.createdAt).toLocaleDateString()}
-                </p>
-
-                <Link
-                    href={`/categories/${category._id}/edit`}
-                    style={styles.edit}
-                >
-                    Edit Category
-                </Link>
-
-            </div>
-
-            <h2>Subcategories ({children.length})</h2>
-
-            {children.length === 0 ? (
-                <p>No subcategories available.</p>
-            ) : (
-                <div style={styles.grid}>
-                    {children.map((child) => (
-                        <div key={child._id} style={styles.childCard}>
-
-                            <h3>{child.category_name}</h3>
-
-                            <p>
-                                Status: {child.is_active ? "Active" : "Inactive"}
-                            </p>
-
-                            <Link href={`/categories/${child._id}`}>
-                                View Details
-                            </Link>
-
-                        </div>
-                    ))}
+                    {isAdmin && (
+                        <Link
+                            href={`/categories/${category._id}/edit`}
+                            className="primary-button"
+                        >
+                            Edit Category
+                        </Link>
+                    )}
                 </div>
-            )}
+            </section>
 
-        </div>
+            <section className="subcategory-section">
+                <h2>Subcategories</h2>
+
+                {children.length === 0 ? (
+                    <p>No subcategories available.</p>
+                ) : (
+                    <div className="subcategory-grid">
+                        {children.map(child => (
+                            <Link
+                                key={child._id}
+                                href={`/categories/${child._id}`}
+                                className="subcategory-card"
+                            >
+                                <h3>{child.category_name}</h3>
+                                <span>
+                                    {child.is_active ? "Active" : "Inactive"}
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </main>
     );
 }
-
-const styles = {
-    container: {
-        maxWidth: "1000px",
-        margin: "40px auto",
-        padding: "25px"
-    },
-    back: {
-        color: "#2563eb",
-        textDecoration: "none"
-    },
-    card: {
-        padding: "25px",
-        border: "1px solid #ddd",
-        borderRadius: "8px",
-        margin: "20px 0"
-    },
-    image: {
-        width: "200px",
-        height: "160px",
-        objectFit: "cover",
-        borderRadius: "8px"
-    },
-    edit: {
-        display: "inline-block",
-        background: "#16a34a",
-        color: "white",
-        padding: "9px 15px",
-        borderRadius: "5px",
-        textDecoration: "none",
-        marginTop: "10px"
-    },
-    grid: {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-        gap: "15px"
-    },
-    childCard: {
-        padding: "15px",
-        border: "1px solid #ddd",
-        borderRadius: "8px"
-    }
-};

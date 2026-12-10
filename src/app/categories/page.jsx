@@ -1,20 +1,24 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import CategoryCard from "../components/CategoryCard";
-import { getAllCategories } from "../lib/categoryApi";
+import { getAllCategories, deleteCategory } from "../lib/categoryApi";
+import { getCurrentUser } from "../lib/auth";
 
 export default function CategoriesPage() {
     const [categories, setCategories] = useState([]);
+    const [role, setRole] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const fetchCategories = async () => {
+    const loadCategories = async () => {
         try {
             setLoading(true);
+
             const data = await getAllCategories();
-            setCategories(data);
+
+            setCategories(Array.isArray(data) ? data : []);
             setError("");
         } catch (err) {
             setError(err.message);
@@ -24,120 +28,150 @@ export default function CategoriesPage() {
     };
 
     useEffect(() => {
-        fetchCategories();
+        const user = getCurrentUser();
+        setRole(user ? Number(user.role) : null);
+        loadCategories();
     }, []);
 
-    const handleDelete = (id) => {
-        setCategories((previous) =>
-            previous.filter((category) => category._id !== id)
-        );
+    const isAdmin = role === 1;
+
+    const handleDelete = async (category) => {
+        if (!window.confirm(
+            `Delete "${category.category_name}"?`
+        )) return;
+
+        try {
+            await deleteCategory(category._id);
+
+            setCategories(previous =>
+                previous.filter(item => item._id !== category._id)
+            );
+        } catch (err) {
+            setError(err.message);
+        }
     };
 
     const parentCategories = categories.filter(
-        (category) => !category.parent_category
+        category => !category.parent_category
     );
 
-    const subCategories = categories.filter(
-        (category) => category.parent_category
-    );
+    const getChildren = (parentId) =>
+        categories.filter(category => {
+            const parent = category.parent_category;
+
+            return (
+                parent &&
+                (typeof parent === "object" ? parent._id : parent) === parentId
+            );
+        });
 
     if (loading) {
-        return <p style={{ padding: "30px" }}>Loading categories...</p>;
+        return <main className="management-page">Loading categories...</main>;
     }
 
     return (
-        <div style={styles.container}>
-
-            <div style={styles.header}>
+        <main className="management-page">
+            <div className="management-header">
                 <div>
-                    <h1>Category Management</h1>
-                    <p>Manage your Sasto Pasal product categories.</p>
+                    <h1>Product Categories</h1>
+                    <p>Explore categories and subcategories available at Sasto Pasal.</p>
                 </div>
 
-                <Link href="/categories/add" style={styles.addButton}>
-                    + Add Category
-                </Link>
+                {isAdmin && (
+                    <Link href="/categories/add" className="primary-button">
+                        + Add Category
+                    </Link>
+                )}
             </div>
 
-            {error && (
-                <p style={styles.error}>{error}</p>
-            )}
+            {error && <p className="error-message">{error}</p>}
 
-            <div style={styles.summary}>
-                <div style={styles.summaryCard}>
-                    <h2>{categories.length}</h2>
-                    <p>Total Categories</p>
+            <div className="category-summary">
+                <div className="summary-card">
+                    <strong>{categories.length}</strong>
+                    <span>Total Categories</span>
                 </div>
-
-                <div style={styles.summaryCard}>
-                    <h2>{parentCategories.length}</h2>
-                    <p>Main Categories</p>
+                <div className="summary-card">
+                    <strong>{parentCategories.length}</strong>
+                    <span>Main Categories</span>
                 </div>
-
-                <div style={styles.summaryCard}>
-                    <h2>{subCategories.length}</h2>
-                    <p>Subcategories</p>
+                <div className="summary-card">
+                    <strong>{categories.length - parentCategories.length}</strong>
+                    <span>Subcategories</span>
                 </div>
             </div>
 
-            <h2>All Categories</h2>
-
-            {categories.length === 0 ? (
-                <p>No categories found. Add your first category.</p>
+            {parentCategories.length === 0 ? (
+                <div className="empty-state">
+                    <h3>No categories available</h3>
+                    <p>Categories will appear here once they have been added.</p>
+                </div>
             ) : (
-                <div style={styles.grid}>
-                    {categories.map((category) => (
-                        <CategoryCard
-                            key={category._id}
-                            category={category}
-                            onDelete={handleDelete}
-                        />
+                <div className="category-grid">
+                    {parentCategories.map(category => (
+                        <section className="category-card" key={category._id}>
+                            <Link href={`/categories/${category._id}`}>
+                                {category.category_image ? (
+                                    <img
+                                        src={category.category_image}
+                                        alt={category.category_name}
+                                        className="category-image"
+                                    />
+                                ) : (
+                                    <div className="category-image-placeholder">
+                                        No image
+                                    </div>
+                                )}
+
+                                <div className="category-card-content">
+                                    <h3>{category.category_name}</h3>
+                                    <p>
+                                        {getChildren(category._id).length} subcategories
+                                    </p>
+                                    <span className={
+                                        category.is_active
+                                            ? "status-active"
+                                            : "status-inactive"
+                                    }>
+                                        {category.is_active ? "Active" : "Inactive"}
+                                    </span>
+                                </div>
+                            </Link>
+
+                            {isAdmin && (
+                                <div className="category-actions">
+                                    <Link
+                                        href={`/categories/${category._id}/edit`}
+                                        className="secondary-button"
+                                    >
+                                        Edit
+                                    </Link>
+                                    <button
+                                        className="danger-button"
+                                        onClick={() => handleDelete(category)}
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            )}
+
+                            {getChildren(category._id).length > 0 && (
+                                <div className="subcategory-list">
+                                    <strong>Subcategories</strong>
+                                    {getChildren(category._id).map(child => (
+                                        <Link
+                                            key={child._id}
+                                            href={`/categories/${child._id}`}
+                                        >
+                                            {child.category_name}
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
                     ))}
                 </div>
             )}
-
-        </div>
+        </main>
     );
 }
-
-const styles = {
-    container: {
-        padding: "30px",
-        maxWidth: "1200px",
-        margin: "auto"
-    },
-    header: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: "15px",
-        marginBottom: "25px"
-    },
-    addButton: {
-        background: "#16a34a",
-        color: "white",
-        padding: "10px 18px",
-        borderRadius: "5px",
-        textDecoration: "none"
-    },
-    summary: {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-        gap: "15px",
-        marginBottom: "30px"
-    },
-    summaryCard: {
-        padding: "18px",
-        background: "#f3f4f6",
-        borderRadius: "8px"
-    },
-    grid: {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-        gap: "20px"
-    },
-    error: {
-        color: "red"
-    }
-};

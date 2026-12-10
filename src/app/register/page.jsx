@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
 import { registerUser } from "../lib/userApi";
 
 export default function RegisterPage() {
@@ -18,6 +20,7 @@ export default function RegisterPage() {
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
 
     const handleChange = (e) => {
         setForm({
@@ -28,173 +31,160 @@ export default function RegisterPage() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         setError("");
+        setSuccess("");
+        setLoading(true);
 
         try {
-            setLoading(true);
-
             await registerUser({
                 ...form,
                 accountType
             });
 
-            alert(
-                "Registration successful. Please verify your email before logging in."
+            setSuccess(
+                accountType === "seller"
+                    ? "Seller registration successful. Please verify your email and wait for any required seller approval."
+                    : "Registration successful. Please verify your email before logging in."
             );
 
-            router.push("/login");
+            setTimeout(() => {
+                router.push("/login");
+            }, 2000);
 
         } catch (err) {
-            setError(err.message);
+            setError(err.message || "Registration failed.");
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <main style={styles.container}>
-            <form onSubmit={handleSubmit} style={styles.form}>
+        <div className="auth-page">
+            <div className="auth-card register-card">
+
+                <Link href="/" className="auth-logo">
+                    <span className="logo-icon">S</span>
+                    Sasto Pasal
+                </Link>
+
                 <h1>Create Your Account</h1>
 
-                <p>Choose how you want to use Sasto Pasal.</p>
+                <p className="auth-description">
+                    Choose how you want to use Sasto Pasal.
+                </p>
 
-                <div style={styles.accountOptions}>
+                <div className="account-type-grid">
+
                     <button
                         type="button"
+                        className={`account-option ${
+                            accountType === "customer" ? "selected" : ""
+                        }`}
                         onClick={() => setAccountType("customer")}
-                        style={{
-                            ...styles.option,
-                            borderColor:
-                                accountType === "customer"
-                                    ? "#222"
-                                    : "#ccc",
-                            background:
-                                accountType === "customer"
-                                    ? "#f2f2f2"
-                                    : "#fff"
-                        }}
                     >
-                        <strong>Register as Customer</strong>
-                        <span>Browse and purchase products.</span>
+                        <span className="account-icon blue-icon">
+                            🛍️
+                        </span>
+
+                        <span>Customer</span>
+
+                        <small>
+                            Browse products, shop and manage orders.
+                        </small>
                     </button>
 
                     <button
                         type="button"
+                        className={`account-option ${
+                            accountType === "seller" ? "selected seller-selected" : ""
+                        }`}
                         onClick={() => setAccountType("seller")}
-                        style={{
-                            ...styles.option,
-                            borderColor:
-                                accountType === "seller"
-                                    ? "#222"
-                                    : "#ccc",
-                            background:
-                                accountType === "seller"
-                                    ? "#f2f2f2"
-                                    : "#fff"
-                        }}
                     >
-                        <strong>Register as Seller</strong>
-                        <span>List products and manage your shop.</span>
+                        <span className="account-icon green-icon">
+                            🏪
+                        </span>
+
+                        <span>Seller</span>
+
+                        <small>
+                            List products and manage your store.
+                        </small>
                     </button>
+
                 </div>
 
-                <p>
-                    Selected account: <strong>{accountType === "customer"
-                        ? "Customer"
-                        : "Seller"}</strong>
-                </p>
-
                 {error && (
-                    <p style={styles.error}>{error}</p>
+                    <div className="form-error">{error}</div>
                 )}
 
-                <label>Username</label>
-                <input
-                    name="username"
-                    value={form.username}
-                    onChange={handleChange}
-                    placeholder="Enter username"
-                    required
-                    minLength={3}
-                />
+                {success && (
+                    <div className="form-success">{success}</div>
+                )}
 
-                <label>Email</label>
-                <input
-                    type="email"
-                    name="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    placeholder="Enter email"
-                    required
-                />
+                <form onSubmit={handleSubmit} className="auth-form">
 
-                <label>Password</label>
-                <input
-                    type="password"
-                    name="password"
-                    value={form.password}
-                    onChange={handleChange}
-                    placeholder="Create password"
-                    required
-                    minLength={5}
-                />
+                    <label>Username</label>
 
-                <button type="submit" disabled={loading}>
-                    {loading ? "Registering..." : "Create Account"}
-                </button>
+                    <input
+                        type="text"
+                        name="username"
+                        placeholder="Enter username"
+                        value={form.username}
+                        onChange={handleChange}
+                        minLength={3}
+                        required
+                    />
 
-                <p>
-                    Already have an account?{" "}
-                    <Link href="/login">Login</Link>
+                    <label>Email Address</label>
+
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Enter email"
+                        value={form.email}
+                        onChange={handleChange}
+                        required
+                    />
+
+                    <label>Password</label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Create password"
+                        value={form.password}
+                        onChange={handleChange}
+                        minLength={5}
+                        required
+                    />
+
+                    <button
+                        type="submit"
+                        className={`auth-submit ${
+                            accountType === "seller"
+                                ? "green-submit"
+                                : "primary-btn"
+                        }`}
+                        disabled={loading}
+                    >
+                        {loading
+                            ? "Creating Account..."
+                            : `Register as ${accountType === "customer" ? "Customer" : "Seller"}`}
+                    </button>
+
+                </form>
+
+                <p className="auth-bottom">
+                    Already have an account?
+                    <Link href="/login"> Login</Link>
                 </p>
 
-                <Link href="/">Back to Home</Link>
-            </form>
-        </main>
+                <Link href="/" className="back-home">
+                    ← Back to Homepage
+                </Link>
+
+            </div>
+        </div>
     );
 }
-
-const styles = {
-    container: {
-        minHeight: "80vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: "20px",
-        background: "#fff"
-    },
-
-    form: {
-        width: "100%",
-        maxWidth: "480px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "12px",
-        padding: "25px",
-        border: "1px solid #ccc",
-        background: "#fff",
-        color: "#222"
-    },
-
-    accountOptions: {
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "10px"
-    },
-
-    option: {
-        minHeight: "100px",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        gap: "8px",
-        border: "2px solid #ccc",
-        padding: "12px",
-        color: "#222",
-        cursor: "pointer"
-    },
-
-    error: {
-        color: "red"
-    }
-};

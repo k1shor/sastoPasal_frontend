@@ -1,10 +1,12 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import DashboardSidebar from "./DashboardSidebar";
+
 import {
     getCurrentUser,
     getDashboardPath
@@ -13,36 +15,137 @@ import {
 const dashboardData = {
     0: {
         title: "Customer Dashboard",
-        description: "Discover products and manage your shopping.",
+        description: "Manage your shopping activities.",
+        welcome: "Welcome back",
         cards: [
-            { title: "Browse Products", description: "Explore available products.", link: "/products" },
-            { title: "Categories", description: "Find products by category.", link: "/categories" },
-            { title: "Shopping Cart", description: "Review your selected products.", link: "/customer/cart" },
-            { title: "My Orders", description: "Track your purchases.", link: "/customer/orders" }
+            {
+                title: "Browse Products",
+                description: "Explore new and used products.",
+                link: "/products",
+                icon: "🛍️",
+                color: "blue"
+            },
+            {
+                title: "My Cart",
+                description: "View and manage your shopping cart.",
+                link: "/customer/cart",
+                icon: "🛒",
+                color: "green"
+            },
+            {
+                title: "Wishlist",
+                description: "View your saved products.",
+                link: "/customer/wishlist",
+                icon: "♡",
+                color: "red"
+            },
+            {
+                title: "My Orders",
+                description: "Track your purchases and orders.",
+                link: "/customer/orders",
+                icon: "▣",
+                color: "blue"
+            },
+            {
+                title: "My Reviews",
+                description: "Review products you have purchased.",
+                link: "/customer/reviews",
+                icon: "☆",
+                color: "green"
+            },
+            {
+                title: "My Profile",
+                description: "Manage your account information.",
+                link: "/customer/profile",
+                icon: "○",
+                color: "blue"
+            }
         ]
     },
 
     1: {
         title: "Admin Dashboard",
-        description: "Manage and monitor the entire marketplace.",
+        description: "Monitor and manage the entire marketplace.",
+        welcome: "Welcome, Administrator",
         cards: [
-            { title: "Manage Users", description: "Manage customers and sellers.", link: "/admin/users" },
-            { title: "Manage Products", description: "Manage all marketplace products.", link: "/products" },
-            { title: "Manage Categories", description: "Create and manage categories.", link: "/categories" },
-            { title: "Manage Orders", description: "Monitor customer orders.", link: "/admin/orders" },
-            { title: "Seller Management", description: "Manage seller accounts.", link: "/admin/sellers" }
+            {
+                title: "Manage Users",
+                description: "View and manage customer and seller accounts.",
+                link: "/admin/users",
+                icon: "♙",
+                color: "blue"
+            },
+            {
+                title: "Manage Categories",
+                description: "Create, update and remove product categories.",
+                link: "/categories",
+                icon: "▤",
+                color: "green"
+            },
+            {
+                title: "Manage Products",
+                description: "Review and manage marketplace listings.",
+                link: "/admin/products",
+                icon: "▦",
+                color: "blue"
+            },
+            {
+                title: "Manage Orders",
+                description: "Monitor and manage customer orders.",
+                link: "/admin/orders",
+                icon: "▣",
+                color: "red"
+            },
+            {
+                title: "Verify Sellers",
+                description: "Review seller verification requests.",
+                link: "/admin/verifications",
+                icon: "✓",
+                color: "green"
+            }
         ]
     },
 
     2: {
         title: "Seller Dashboard",
-        description: "Manage your products, stock and sales.",
+        description: "Manage your store, products and orders.",
+        welcome: "Welcome to your store",
         cards: [
-            { title: "My Products", description: "View your listed products.", link: "/seller/products" },
-            { title: "Add Product", description: "List a new product.", link: "/products/add" },
-            { title: "Inventory", description: "Manage product availability and stock.", link: "/seller/inventory" },
-            { title: "My Orders", description: "View orders containing your products.", link: "/seller/orders" },
-            { title: "My Sales", description: "Monitor your sales.", link: "/seller/sales" }
+            {
+                title: "My Products",
+                description: "View and manage your own product listings.",
+                link: "/seller/products",
+                icon: "▦",
+                color: "blue"
+            },
+            {
+                title: "Add Product",
+                description: "List a new product in the marketplace.",
+                link: "/seller/products/add",
+                icon: "+",
+                color: "green"
+            },
+            {
+                title: "Inventory",
+                description: "Update stock and product availability.",
+                link: "/seller/inventory",
+                icon: "▤",
+                color: "blue"
+            },
+            {
+                title: "My Orders",
+                description: "View orders containing your products.",
+                link: "/seller/orders",
+                icon: "▣",
+                color: "red"
+            },
+            {
+                title: "Sales",
+                description: "Review your store's sales information.",
+                link: "/seller/sales",
+                icon: "↗",
+                color: "green"
+            }
         ]
     }
 };
@@ -68,87 +171,100 @@ export default function DashboardHome({ role }) {
 
         setUser(currentUser);
         setChecking(false);
+
     }, [role, router]);
 
     if (checking || !user) {
-        return <p style={{ padding: "30px" }}>Loading dashboard...</p>;
+        return (
+            <div className="loading-screen">
+                Loading dashboard...
+            </div>
+        );
     }
 
     const data = dashboardData[Number(role)];
 
+    if (!data) {
+        return null;
+    }
+
     return (
-        <div style={styles.layout}>
+        <div className="dashboard-layout">
 
             <DashboardSidebar role={role} />
 
-            <main style={styles.main}>
+            <main className="dashboard-main">
 
-                <div style={styles.header}>
+                <header className="dashboard-header">
                     <div>
-                        <h1>{data.title}</h1>
+                        <span className="dashboard-label">
+                            SASTO PASAL / {data.title.toUpperCase()}
+                        </span>
+
+                        <h1>{data.welcome}</h1>
+
                         <p>{data.description}</p>
                     </div>
 
-                    <div style={styles.user}>
-                        Welcome, <strong>{user.username}</strong>
-                    </div>
-                </div>
+                    <div className="dashboard-user">
+                        <div className="user-avatar">
+                            {(user.username || user.email || "U")
+                                .charAt(0).toUpperCase()}
+                        </div>
 
-                <div style={styles.cards}>
+                        <div>
+                            <span>
+                                {user.username || user.email}
+                            </span>
+                            <small>
+                                {Number(role) === 0
+                                    ? "Customer"
+                                    : Number(role) === 1
+                                    ? "Administrator"
+                                    : "Seller"}
+                            </small>
+                        </div>
+                    </div>
+                </header>
+
+                <section className="dashboard-intro">
+                    <h2>{data.title}</h2>
+                    <p>
+                        Select a section below to manage your
+                        {Number(role) === 0
+                            ? " shopping activities."
+                            : Number(role) === 1
+                            ? " marketplace."
+                            : " store activities."}
+                    </p>
+                </section>
+
+                <section className="dashboard-card-grid">
+
                     {data.cards.map((card) => (
                         <Link
                             href={card.link}
                             key={card.title}
-                            style={styles.card}
+                            className="dashboard-card"
                         >
-                            <h2>{card.title}</h2>
+                            <div className={`dashboard-card-icon ${card.color}`}>
+                                {card.icon}
+                            </div>
+
+                            <h3>{card.title}</h3>
+
                             <p>{card.description}</p>
-                            <span>Open →</span>
+
+                            <span className="dashboard-card-link">
+                                Open section →
+                            </span>
                         </Link>
                     ))}
-                </div>
+
+                </section>
 
             </main>
+
         </div>
     );
 }
-
-const styles = {
-    layout: {
-        display: "flex",
-        minHeight: "85vh",
-        background: "#f9fafb"
-    },
-    main: {
-        flex: 1,
-        padding: "35px",
-        minWidth: 0
-    },
-    header: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: "15px",
-        marginBottom: "30px"
-    },
-    user: {
-        padding: "12px",
-        background: "white",
-        border: "1px solid #ddd",
-        borderRadius: "6px"
-    },
-    cards: {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-        gap: "20px"
-    },
-    card: {
-        background: "white",
-        padding: "25px",
-        border: "1px solid #ddd",
-        borderRadius: "8px",
-        textDecoration: "none",
-        color: "#222"
-    }
-};

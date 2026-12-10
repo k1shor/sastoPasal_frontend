@@ -1,23 +1,15 @@
-const API_URL =
-    process.env.NEXT_PUBLIC_API_URL
 
-// Get authentication token if available
-const getToken = () => {
-    if (typeof window === "undefined") return null;
+const API_URL = (
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
+).replace(/\/$/, "");
 
-    return (
-        localStorage.getItem("token") ||
-        localStorage.getItem("userToken")
-    );
-};
-
-// Common API request
 export const categoryRequest = async (endpoint, options = {}) => {
-    const token = getToken();
+    const token =
+        typeof window !== "undefined"
+            ? localStorage.getItem("token")
+            : null;
 
-    const headers = {
-        ...(options.headers || {})
-    };
+    const headers = { ...options.headers };
 
     if (!(options.body instanceof FormData)) {
         headers["Content-Type"] = "application/json";
@@ -32,46 +24,36 @@ export const categoryRequest = async (endpoint, options = {}) => {
         headers
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
         throw new Error(
-            data.error || data.message || "Something went wrong"
+            data.error || data.message || "Category request failed"
         );
     }
 
     return data;
 };
 
-// Get all categories
-export const getAllCategories = async () => {
-    return await categoryRequest("/getallcategories");
-};
+export const getAllCategories = () =>
+    categoryRequest("/getallcategories");
 
-// Get category details
-export const getCategoryDetails = async (id) => {
-    return await categoryRequest(`/getcategorydetails/${id}`);
-};
+export const getCategoryDetails = (id) =>
+    categoryRequest(`/getcategorydetails/${id}`);
 
-// Add category
-export const addCategory = async (formData) => {
-    return await categoryRequest("/addcategory", {
+export const addCategory = (formData) =>
+    categoryRequest("/addcategory", {
         method: "POST",
         body: formData
     });
-};
 
-// Update category
-export const updateCategory = async (id, formData) => {
-    return await categoryRequest(`/updatecategory/${id}`, {
+export const updateCategory = (id, formData) =>
+    categoryRequest(`/updatecategory/${id}`, {
         method: "PUT",
         body: formData
     });
-};
 
-// Delete category
-export const deleteCategory = async (id) => {
-    return await categoryRequest(`/deletecategory/${id}`, {
+export const deleteCategory = (id) =>
+    categoryRequest(`/deletecategory/${id}`, {
         method: "DELETE"
     });
-};
