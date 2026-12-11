@@ -2,13 +2,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import ProductCard from "../components/ProductCard";
 
 import { getActiveProducts } from "@/app/lib/productApi";
 import { getAllCategories } from "@/app/lib/categoryApi";
 
 export default function ProductsPage() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+
+    const urlSearch = searchParams.get("search") || "";
 
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
@@ -16,9 +20,10 @@ export default function ProductsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    // Search and filter states
-    const [keyword, setKeyword] = useState("");
-    const [appliedKeyword, setAppliedKeyword] = useState("");
+    const [keyword, setKeyword] = useState(urlSearch);
+    const [appliedKeyword, setAppliedKeyword] = useState(
+        urlSearch.trim().toLowerCase()
+    );
 
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedCondition, setSelectedCondition] = useState("");
@@ -33,20 +38,16 @@ export default function ProductsPage() {
 
     // Fetch active products and categories
     useEffect(() => {
-
         let isMounted = true;
 
         async function fetchProducts() {
-
             try {
-
                 const [productData, categoryData] = await Promise.all([
                     getActiveProducts(),
                     getAllCategories()
                 ]);
 
                 if (isMounted) {
-
                     setProducts(
                         Array.isArray(productData) ? productData : []
                     );
@@ -57,15 +58,11 @@ export default function ProductsPage() {
 
                     setError("");
                 }
-
             } catch (error) {
-
                 if (isMounted) {
                     setError(error.message || "Failed to load products.");
                 }
-
             } finally {
-
                 if (isMounted) {
                     setLoading(false);
                 }
@@ -77,17 +74,35 @@ export default function ProductsPage() {
         return () => {
             isMounted = false;
         };
-
     }, []);
 
-    // Handle product search
-    function handleSearch() {
-        setAppliedKeyword(keyword.trim().toLowerCase());
+    // Apply searches received from the navigation bar
+    useEffect(() => {
+        const searchTerm = urlSearch.trim();
+
+        setKeyword(searchTerm);
+        setAppliedKeyword(searchTerm.toLowerCase());
+    }, [urlSearch]);
+
+    // Search products
+    function handleSearch(event) {
+        event?.preventDefault();
+
+        const searchTerm = keyword.trim();
+
+        setAppliedKeyword(searchTerm.toLowerCase());
+
+        if (searchTerm) {
+            router.replace(
+                `/products?search=${encodeURIComponent(searchTerm)}`
+            );
+        } else {
+            router.replace("/products");
+        }
     }
 
-    // Handle price filtering
+    // Filter by price
     function handleFilter() {
-
         if (
             minPrice === "" ||
             maxPrice === "" ||
@@ -100,14 +115,12 @@ export default function ProductsPage() {
         }
 
         setError("");
-
         setAppliedMinPrice(Number(minPrice));
         setAppliedMaxPrice(Number(maxPrice));
     }
 
-    // Clear all search and filters
+    // Clear all searches and filters
     function handleGetAllProducts() {
-
         setKeyword("");
         setAppliedKeyword("");
 
@@ -122,11 +135,12 @@ export default function ProductsPage() {
 
         setSortBy("");
         setError("");
+
+        router.replace("/products");
     }
 
-    // Filter products
-    const filteredProducts = products.filter(product => {
-
+    // Apply all filters
+    const filteredProducts = products.filter((product) => {
         const productName =
             product.product_name?.toLowerCase() || "";
 
@@ -138,15 +152,12 @@ export default function ProductsPage() {
             productName.includes(appliedKeyword) ||
             productBrand.includes(appliedKeyword);
 
-        // Get parent category ID
         const categoryId =
             product.category?._id || product.category;
 
-        // Get subcategory ID
         const subCategoryId =
             product.subCategory?._id || product.subCategory;
 
-        // Match either parent category or subcategory
         const matchesCategory =
             !selectedCategory ||
             String(categoryId) === String(selectedCategory) ||
@@ -175,7 +186,6 @@ export default function ProductsPage() {
 
     // Sort filtered products
     const sortedProducts = [...filteredProducts].sort((a, b) => {
-
         if (sortBy === "price-low") {
             return Number(a.product_price) - Number(b.product_price);
         }
@@ -192,37 +202,28 @@ export default function ProductsPage() {
     });
 
     return (
-
         <main className="product-browse-page">
 
-            {/* Page heading */}
             <header className="product-browse-header">
-
                 <h1>Browse Products</h1>
-
                 <p>
                     Explore new and used products available at Sasto Pasal.
                 </p>
-
             </header>
 
-            {/* Error message */}
             {error && (
-                <p className="product-browse-error">
-                    {error}
-                </p>
+                <p className="product-browse-error">{error}</p>
             )}
 
-            {/* Search and filter section */}
             <section className="product-browse-filters">
 
-                {/* Search products */}
                 <div className="product-filter-group">
-
                     <h2>Search Products</h2>
 
-                    <div className="product-filter-controls">
-
+                    <form
+                        className="product-filter-controls"
+                        onSubmit={handleSearch}
+                    >
                         <input
                             type="text"
                             placeholder="Search by product name or brand"
@@ -234,21 +235,16 @@ export default function ProductsPage() {
                         />
 
                         <button
-                            type="button"
-                            onClick={handleSearch}
+                            type="submit"
                             className="primary-button product-filter-button"
                             disabled={loading}
                         >
                             Search
                         </button>
-
-                    </div>
-
+                    </form>
                 </div>
 
-                {/* Filter by category */}
                 <div className="product-filter-group">
-
                     <h2>Filter by Category</h2>
 
                     <select
@@ -258,29 +254,20 @@ export default function ProductsPage() {
                         }
                         className="product-filter-select"
                     >
+                        <option value="">All Categories</option>
 
-                        <option value="">
-                            All Categories
-                        </option>
-
-                        {categories.map(category => (
-
+                        {categories.map((category) => (
                             <option
                                 key={category._id}
                                 value={category._id}
                             >
                                 {category.category_name}
                             </option>
-
                         ))}
-
                     </select>
-
                 </div>
 
-                {/* Filter by condition */}
                 <div className="product-filter-group">
-
                     <h2>Filter by Condition</h2>
 
                     <select
@@ -290,30 +277,16 @@ export default function ProductsPage() {
                         }
                         className="product-filter-select"
                     >
-
-                        <option value="">
-                            All Conditions
-                        </option>
-
-                        <option value="New">
-                            New
-                        </option>
-
-                        <option value="Used">
-                            Used
-                        </option>
-
+                        <option value="">All Conditions</option>
+                        <option value="New">New</option>
+                        <option value="Used">Used</option>
                     </select>
-
                 </div>
 
-                {/* Filter by price */}
                 <div className="product-filter-group">
-
                     <h2>Filter by Price</h2>
 
                     <div className="product-filter-controls">
-
                         <input
                             type="number"
                             placeholder="Minimum Price"
@@ -344,18 +317,13 @@ export default function ProductsPage() {
                         >
                             Filter
                         </button>
-
                     </div>
-
                 </div>
 
-                {/* Sort products */}
                 <div className="product-filter-group">
-
                     <h2>Sort Products</h2>
 
                     <div className="product-filter-controls">
-
                         <select
                             value={sortBy}
                             onChange={(event) =>
@@ -363,23 +331,16 @@ export default function ProductsPage() {
                             }
                             className="product-filter-select"
                         >
-
-                            <option value="">
-                                Default
-                            </option>
-
+                            <option value="">Default</option>
                             <option value="price-low">
                                 Price: Low to High
                             </option>
-
                             <option value="price-high">
                                 Price: High to Low
                             </option>
-
                             <option value="newest">
                                 Newest First
                             </option>
-
                         </select>
 
                         <button
@@ -390,9 +351,7 @@ export default function ProductsPage() {
                         >
                             Show All Products
                         </button>
-
                     </div>
-
                 </div>
 
                 {loading && (
@@ -403,100 +362,34 @@ export default function ProductsPage() {
 
             </section>
 
-            {/* Product listing */}
             <section className="product-browse-list">
-
-                <h2>All Products</h2>
+                <h2>
+                    {appliedKeyword
+                        ? `Search Results for "${keyword}"`
+                        : "All Products"}
+                </h2>
 
                 {!loading && !error && sortedProducts.length === 0 ? (
-
                     <div className="product-browse-empty">
-
                         <h3>No products found</h3>
-
-                        <p>
-                            Try changing your search or filters.
-                        </p>
-
+                        <p>Try changing your search or filters.</p>
                     </div>
-
                 ) : (
-
                     <>
-
                         {!loading && (
-                            <p>
-                                Showing {sortedProducts.length} products
-                            </p>
+                            <p>Showing {sortedProducts.length} products</p>
                         )}
 
                         <div className="category-grid">
-
-                            {sortedProducts.map(product => (
-
-                                <section
-                                    className="category-card"
+                            {sortedProducts.map((product) => (
+                                <ProductCard
                                     key={product._id}
-                                >
-
-                                    <Link
-                                        href={`/products/${product._id}`}
-                                        className="product-public-card-link"
-                                    >
-
-                                        {product.product_image?.[0] ? (
-
-                                            <img
-                                                src={product.product_image[0]}
-                                                alt={product.product_name}
-                                                className="category-image"
-                                                loading="lazy"
-                                            />
-
-                                        ) : (
-
-                                            <div className="category-image-placeholder">
-                                                No image
-                                            </div>
-
-                                        )}
-
-                                        <div className="category-card-content">
-
-                                            <h3>
-                                                {product.product_name}
-                                            </h3>
-
-                                            <p>
-                                                Rs. {product.product_price}
-                                            </p>
-
-                                            <p>
-                                                Brand: {product.product_brand}
-                                            </p>
-
-                                            <p>
-                                                Condition: {product.product_condition}
-                                            </p>
-
-                                            <p>
-                                                Stock: {product.count_in_stock}
-                                            </p>
-
-                                        </div>
-
-                                    </Link>
-
-                                </section>
-
+                                    product={product}
+                                />
                             ))}
-
                         </div>
-
                     </>
-
                 )}
-
             </section>
 
         </main>

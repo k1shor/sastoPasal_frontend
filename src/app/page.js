@@ -1,5 +1,9 @@
+"use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import ProductCard from "./components/ProductCard";
+import { getActiveProducts } from "./lib/productApi";
 
 const categories = [
     { name: "Mobiles", icon: "📱" },
@@ -11,6 +15,46 @@ const categories = [
 ];
 
 export default function HomePage() {
+    const [randomProducts, setRandomProducts] = useState([]);
+    const [productsLoading, setProductsLoading] = useState(true);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadRandomProducts() {
+            try {
+                const data = await getActiveProducts();
+
+                if (isMounted) {
+                    const activeProducts = Array.isArray(data) ? [...data] : [];
+
+                    // Shuffle products randomly
+                    for (let i = activeProducts.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+
+                        [activeProducts[i], activeProducts[j]] =
+                            [activeProducts[j], activeProducts[i]];
+                    }
+
+                    // Display up to 6 random products
+                    setRandomProducts(activeProducts.slice(0, 6));
+                }
+            } catch (error) {
+                console.error("Failed to load homepage products:", error);
+            } finally {
+                if (isMounted) {
+                    setProductsLoading(false);
+                }
+            }
+        }
+
+        loadRandomProducts();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
     return (
         <div className="homepage">
 
@@ -106,6 +150,46 @@ export default function HomePage() {
                             </Link>
                         ))}
                     </div>
+
+                </div>
+            </section>
+            {/* EXPLORE PRODUCTS SECTION */}
+
+            <section className="section explore-products-section">
+                <div className="container">
+
+                    <div className="section-heading">
+                        <div>
+                            <h2>Explore Products</h2>
+                            <p>
+                                Discover some of the products available at Sasto Pasal.
+                            </p>
+                        </div>
+
+                        <Link href="/products" className="view-link">
+                            View All Products →
+                        </Link>
+                    </div>
+
+                    {productsLoading ? (
+                        <p className="product-browse-loading">
+                            Loading products...
+                        </p>
+                    ) : randomProducts.length === 0 ? (
+                        <div className="product-browse-empty">
+                            <h3>No products available yet</h3>
+                            <p>Check back later for new products.</p>
+                        </div>
+                    ) : (
+                        <div className="category-grid">
+                            {randomProducts.map((product) => (
+                                <ProductCard
+                                    key={product._id}
+                                    product={product}
+                                />
+                            ))}
+                        </div>
+                    )}
 
                 </div>
             </section>

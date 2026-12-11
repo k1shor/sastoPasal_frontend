@@ -17,3 +17,11 @@ export const deleteReview = (reviewId) =>
     userRequest(`/reviews/${reviewId}`, {
         method: "DELETE"
     });
+
+// Get reviews written by the logged-in customer
+export const getMyReviews = () =>
+    userRequest("/reviews/my-reviews");
+
+// Get reviews received by the logged-in seller's products
+export const getSellerProductReviews = () =>
+    userRequest("/reviews/seller-reviews");

@@ -28,15 +28,17 @@ const menus = {
         { name: "Orders", link: "/admin/orders", icon: "▣" }
     ],
 
+
     2: [
         { name: "Dashboard", link: "/seller/dashboard", icon: "⌂" },
         { name: "Products", link: "/products", icon: "▦" },
         { name: "Inventory", link: "/seller/inventory", icon: "▤" },
         { name: "My Orders", link: "/seller/orders", icon: "▣" },
-        { name: "Sales", link: "/seller/sales", icon: "↗" },
+        { name: "My Product Reviews", link: "/seller/reviews", icon: "☆" },
         { name: "My Profile", link: "/customer/profile", icon: "○" },
         { name: "Categories", link: "/categories", icon: "▤" }
     ]
+
 };
 
 const roleNames = {

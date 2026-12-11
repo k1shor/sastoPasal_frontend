@@ -2473,3 +2473,169 @@ button:disabled {
     color: red;
     font-size: 12px;
 }
+
+
+/* ========================================
+   CUSTOMER AND SELLER REVIEW MANAGEMENT
+======================================== */
+
+.my-reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.my-review-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.my-review-product {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.my-review-product img,
+.review-image-placeholder {
+    width: 85px;
+    height: 85px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #f3f4f6;
+    flex-shrink: 0;
+}
+
+.review-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.my-review-product h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    color: #1f2937;
+}
+
+.my-review-product p {
+    margin: 0;
+    color: #6b7280;
+}
+
+.my-review-rating {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.review-stars {
+    color: #f59e0b;
+    font-size: 20px;
+    letter-spacing: 2px;
+}
+
+.my-review-rating strong {
+    color: #374151;
+}
+
+.my-review-comment {
+    margin: 0;
+    color: #4b5563;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.my-review-card small {
+    color: #6b7280;
+}
+
+.review-product-link,
+.review-action-link {
+    display: inline-block;
+    width: fit-content;
+    color: #15803d;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.review-product-link:hover,
+.review-action-link:hover {
+    text-decoration: underline;
+}
+
+.review-empty-state {
+    background: #ffffff;
+    border: 1px dashed #d1d5db;
+    border-radius: 12px;
+    padding: 40px 24px;
+    margin-top: 24px;
+    text-align: center;
+}
+
+.review-empty-state h3 {
+    margin: 0 0 10px;
+    color: #1f2937;
+}
+
+.review-empty-state p {
+    color: #6b7280;
+    margin-bottom: 20px;
+}
+
+.seller-review-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.seller-review-stat {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.seller-review-stat strong {
+    font-size: 28px;
+    color: #15803d;
+}
+
+.seller-review-stat span {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.seller-review-customer {
+    color: #374151;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .seller-review-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .my-review-card {
+        padding: 16px;
+    }
+
+    .my-review-product img,
+    .review-image-placeholder {
+        width: 65px;
+        height: 65px;
+    }
+}

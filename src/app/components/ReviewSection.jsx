@@ -7,29 +7,42 @@ import {
     getProductReviews,
     createReview,
     deleteReview
-} from "../../lib/reviewApi";
+} from "../lib/reviewApi";
 
-export default function ReviewSection({
-    productId,
-    currentUserId,
-    userRole
-}) {
+import { getCurrentUser } from "../lib/auth";
+
+export default function ReviewSection({ productId }) {
     const [reviews, setReviews] = useState([]);
+    const [currentUser, setCurrentUser] = useState(null);
+
     const [rating, setRating] = useState(5);
     const [comment, setComment] = useState("");
+
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
+
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
+    // Get logged-in user from localStorage
+    useEffect(() => {
+        setCurrentUser(getCurrentUser());
+    }, []);
+
+    const currentUserId = currentUser?._id || currentUser?.id;
+    const userRole = Number(currentUser?.role);
+
+    // Fetch product reviews
     const loadReviews = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
 
             const data = await getProductReviews(productId);
+
             setReviews(Array.isArray(data) ? data : []);
+
         } catch (err) {
             setError(err.message || "Unable to load reviews.");
         } finally {
@@ -43,20 +56,28 @@ export default function ReviewSection({
         }
     }, [productId, loadReviews]);
 
-    const alreadyReviewed = reviews.some(
-        (review) =>
-            review.user?._id?.toString() === currentUserId?.toString()
-    );
+    // Check whether current user has already reviewed
+    const alreadyReviewed = reviews.some((review) => {
+        const reviewUserId =
+            review.user?._id || review.user?.id || review.user;
 
+        return (
+            reviewUserId?.toString() === currentUserId?.toString()
+        );
+    });
+
+    // Calculate average rating
     const averageRating = reviews.length
         ? (
             reviews.reduce(
-                (total, review) => total + Number(review.rating),
+                (total, review) =>
+                    total + Number(review.rating),
                 0
             ) / reviews.length
         ).toFixed(1)
         : "0.0";
 
+    // Submit review
     const handleSubmit = async (event) => {
         event.preventDefault();
 
@@ -81,18 +102,25 @@ export default function ReviewSection({
                 comment: comment.trim()
             });
 
-            setSuccess(data.message || "Review added successfully.");
+            setSuccess(
+                data.message || "Review added successfully."
+            );
+
             setComment("");
             setRating(5);
 
             await loadReviews();
+
         } catch (err) {
-            setError(err.message || "Unable to submit review.");
+            setError(
+                err.message || "Unable to submit review."
+            );
         } finally {
             setSubmitting(false);
         }
     };
 
+    // Delete review
     const handleDelete = async (reviewId) => {
         const confirmed = window.confirm(
             "Are you sure you want to delete this review?"
@@ -107,50 +135,85 @@ export default function ReviewSection({
 
             const data = await deleteReview(reviewId);
 
-            setSuccess(data.message || "Review deleted successfully.");
+            setSuccess(
+                data.message || "Review deleted successfully."
+            );
 
             setReviews((previous) =>
-                previous.filter((review) => review._id !== reviewId)
+                previous.filter(
+                    (review) => review._id !== reviewId
+                )
             );
+
         } catch (err) {
-            setError(err.message || "Unable to delete review.");
+            setError(
+                err.message || "Unable to delete review."
+            );
         } finally {
             setDeletingId(null);
         }
     };
 
+    // Review owner or Admin can delete
     const canDelete = (review) => {
-        const isOwner =
-            review.user?._id?.toString() === currentUserId?.toString();
+        const reviewUserId =
+            review.user?._id || review.user?.id || review.user;
 
-        const isAdmin = Number(userRole) === 2;
+        const isOwner =
+            reviewUserId?.toString() === currentUserId?.toString();
+
+        const isAdmin = userRole === 1;
 
         return Boolean(currentUserId && (isOwner || isAdmin));
     };
 
     return (
         <section className="review-section">
+
             <div className="review-heading">
                 <h2>Customer Reviews</h2>
-                <p>See what customers think about this product.</p>
+
+                <p>
+                    See what customers think about this product.
+                </p>
             </div>
 
+            {/* Average rating */}
             <div className="review-summary">
                 <div className="review-average">
+
                     <strong>{averageRating}</strong>
-                    <span>★★★★★</span>
-                    <small>{reviews.length} review(s)</small>
+
+                    <span>
+                        {"\u2605".repeat(
+                            Math.round(Number(averageRating))
+                        )}
+                        {"\u2606".repeat(
+                            5 - Math.round(Number(averageRating))
+                        )}
+                    </span>
+
+                    <small>
+                        {reviews.length} review(s)
+                    </small>
+
                 </div>
             </div>
 
+            {/* Error and success messages */}
             {error && (
-                <div className="form-error">{error}</div>
+                <div className="form-error">
+                    {error}
+                </div>
             )}
 
             {success && (
-                <div className="form-success">{success}</div>
+                <div className="form-success">
+                    {success}
+                </div>
             )}
 
+            {/* Review form */}
             {!currentUserId ? (
                 <p className="review-login-message">
                     Please log in to write a review.
@@ -196,21 +259,32 @@ export default function ReviewSection({
                         }
                         placeholder="Share your experience with this product..."
                         rows={4}
+                        maxLength={1000}
                         required
                     />
+
+                    <small>
+                        {comment.length}/1000 characters
+                    </small>
 
                     <button
                         type="submit"
                         className="review-submit-btn"
                         disabled={submitting}
                     >
-                        {submitting ? "Submitting..." : "Submit Review"}
+                        {submitting
+                            ? "Submitting..."
+                            : "Submit Review"}
                     </button>
                 </form>
             )}
 
+            {/* Review list */}
             <div className="review-list">
-                <h3>All Reviews ({reviews.length})</h3>
+
+                <h3>
+                    All Reviews ({reviews.length})
+                </h3>
 
                 {loading ? (
                     <p>Loading reviews...</p>
@@ -225,24 +299,30 @@ export default function ReviewSection({
                             key={review._id}
                         >
                             <div className="review-card-header">
+
                                 <div>
                                     <strong>
                                         {review.user?.username || "Customer"}
                                     </strong>
 
                                     <div className="review-stars">
-                                        {"★".repeat(Number(review.rating))}
-                                        {"☆".repeat(
+                                        {"\u2605".repeat(
+                                            Number(review.rating)
+                                        )}
+                                        {"\u2606".repeat(
                                             5 - Number(review.rating)
                                         )}
                                     </div>
                                 </div>
 
                                 <small>
-                                    {new Date(
-                                        review.createdAt
-                                    ).toLocaleDateString()}
+                                    {review.createdAt
+                                        ? new Date(
+                                            review.createdAt
+                                        ).toLocaleDateString()
+                                        : ""}
                                 </small>
+
                             </div>
 
                             <p>{review.comment}</p>
@@ -254,17 +334,22 @@ export default function ReviewSection({
                                     onClick={() =>
                                         handleDelete(review._id)
                                     }
-                                    disabled={deletingId === review._id}
+                                    disabled={
+                                        deletingId === review._id
+                                    }
                                 >
                                     {deletingId === review._id
                                         ? "Deleting..."
                                         : "Delete Review"}
                                 </button>
                             )}
+
                         </article>
                     ))
                 )}
+
             </div>
+
         </section>
     );
 }

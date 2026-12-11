@@ -106,41 +106,43 @@ const dashboardData = {
         ]
     },
 
-    2: {
-        title: "Seller Dashboard",
-        description: "Manage your store, products and orders.",
-        welcome: "Welcome to your store",
-        cards: [
-            {
-                title: "My Products",
-                description: "View products and manage your own listings.",
-                link: "/seller/products",
-                icon: "▦",
-                color: "blue"
-            },
-            {
-                title: "Inventory",
-                description: "Update stock and product availability.",
-                link: "/seller/inventory",
-                icon: "▤",
-                color: "blue"
-            },
-            {
-                title: "My Orders",
-                description: "View orders containing your products.",
-                link: "/seller/orders",
-                icon: "▣",
-                color: "red"
-            },
-            {
-                title: "Sales",
-                description: "Review your store's sales information.",
-                link: "/seller/sales",
-                icon: "↗",
-                color: "green"
-            }
-        ]
-    }
+
+2: {
+    title: "Seller Dashboard",
+    description: "Manage your store, products and orders.",
+    welcome: "Welcome to your store",
+    cards: [
+        {
+            title: "My Products",
+            description: "View products and manage your own listings.",
+            link: "/seller/products",
+            icon: "▦",
+            color: "blue"
+        },
+        {
+            title: "Inventory",
+            description: "Update stock and product availability.",
+            link: "/seller/inventory",
+            icon: "▤",
+            color: "blue"
+        },
+        {
+            title: "My Orders",
+            description: "View orders containing your products.",
+            link: "/seller/orders",
+            icon: "▣",
+            color: "red"
+        },
+        {
+            title: "My Product Reviews",
+            description: "Read customer feedback on your products.",
+            link: "/seller/reviews",
+            icon: "☆",
+            color: "green"
+        }
+    ]
+}
+
 };
 
 export default function DashboardHome({ role }) {

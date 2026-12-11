@@ -2,12 +2,21 @@
 "use client";
 
 import { useState } from "react";
-import { addToWishlist } from "../../lib/wishlistApi";
+import { addToWishlist } from "../lib/wishlistApi";
+import { getCurrentUser } from "../lib/auth";
 
 export default function WishlistButton({ productId }) {
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
+
+    // Get currently logged-in user
+    const user = getCurrentUser();
+
+    // Only customers (role 0) can use wishlist
+    if (!user || Number(user.role) !== 0) {
+        return null;
+    }
 
     const handleAddToWishlist = async () => {
         try {
@@ -36,6 +45,7 @@ export default function WishlistButton({ productId }) {
 
     return (
         <div className="wishlist-button-container">
+
             <button
                 type="button"
                 className="wishlist-button"
@@ -52,6 +62,7 @@ export default function WishlistButton({ productId }) {
             {error && (
                 <p className="wishlist-error">{error}</p>
             )}
+
         </div>
     );
 }
