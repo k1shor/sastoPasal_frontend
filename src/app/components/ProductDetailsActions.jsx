@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -11,7 +10,7 @@ import {
 } from "@/app/lib/auth";
 
 import { addToCart } from "@/app/lib/cartApi";
-
+import WishlistButton from "@/app/components/WishlistButton";
 import DeleteProductButton from "@/app/components/DeleteProductButton";
 
 export default function ProductDetailsActions({
@@ -32,9 +31,7 @@ export default function ProductDetailsActions({
         const user = getCurrentUser();
         const token = getAuthToken();
 
-        if (!user || !token) {
-            return;
-        }
+        if (!user || !token) return;
 
         const role = Number(user.role);
 
@@ -45,8 +42,7 @@ export default function ProductDetailsActions({
         const isAdmin = role === 1;
 
         const sellerId =
-            productSellerId &&
-            typeof productSellerId === "object"
+            productSellerId && typeof productSellerId === "object"
                 ? productSellerId._id || productSellerId.id
                 : productSellerId;
 
@@ -75,8 +71,8 @@ export default function ProductDetailsActions({
             setMessage(
                 data.message || "Product added to cart successfully!"
             );
-        } catch (error) {
-            setError(error.message);
+        } catch (err) {
+            setError(err.message || "Could not add product to cart.");
         } finally {
             setAdding(false);
         }
@@ -90,32 +86,42 @@ export default function ProductDetailsActions({
         <div className="product-details-actions">
 
             {isCustomer && (
-                <div>
-                    <button
-                        type="button"
-                        onClick={handleAddToCart}
-                        disabled={adding}
-                        className="add-to-cart-btn"
-                    >
-                        {adding ? "Adding..." : "Add to Cart"}
-                    </button>
+                <>
+                    <div className="product-details-action-row">
+
+                        <div className="product-details-wishlist">
+                            <WishlistButton productId={productId} />
+                        </div>
+
+                        <div className="product-details-cart">
+                            <button
+                                type="button"
+                                onClick={handleAddToCart}
+                                disabled={adding}
+                                className="product-details-cart-button"
+                            >
+                                {adding ? "Adding..." : "🛒 Add to Cart"}
+                            </button>
+                        </div>
+
+                    </div>
 
                     {message && (
-                        <p className="text-green-600 mt-2">
+                        <p className="cart-action-success">
                             {message}
                         </p>
                     )}
 
                     {error && (
-                        <p className="text-red-600 mt-2">
+                        <p className="cart-action-error">
                             {error}
                         </p>
                     )}
-                </div>
+                </>
             )}
 
             {canManage && (
-                <>
+                <div className="product-management-actions">
                     <Link
                         href={`/products/${productId}/edit`}
                         className="secondary-button"
@@ -127,7 +133,7 @@ export default function ProductDetailsActions({
                         productId={productId}
                         onDeleted={() => router.push(redirectPath)}
                     />
-                </>
+                </div>
             )}
 
         </div>

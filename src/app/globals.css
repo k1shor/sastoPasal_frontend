@@ -3622,3 +3622,587 @@ button:disabled {
         flex-direction: column;
     }
 }
+/* ========================================
+   CUSTOMER AND SELLER REVIEW MANAGEMENT
+======================================== */
+
+.my-reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.my-review-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.my-review-product {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.my-review-product img,
+.review-image-placeholder {
+    width: 85px;
+    height: 85px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #f3f4f6;
+    flex-shrink: 0;
+}
+
+.review-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.my-review-product h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    color: #1f2937;
+}
+
+.my-review-product p {
+    margin: 0;
+    color: #6b7280;
+}
+
+.my-review-rating {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.review-stars {
+    color: #f59e0b;
+    font-size: 20px;
+    letter-spacing: 2px;
+}
+
+.my-review-rating strong {
+    color: #374151;
+}
+
+.my-review-comment {
+    margin: 0;
+    color: #4b5563;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.my-review-card small {
+    color: #6b7280;
+}
+
+.review-product-link,
+.review-action-link {
+    display: inline-block;
+    width: fit-content;
+    color: #15803d;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.review-product-link:hover,
+.review-action-link:hover {
+    text-decoration: underline;
+}
+
+.review-empty-state {
+    background: #ffffff;
+    border: 1px dashed #d1d5db;
+    border-radius: 12px;
+    padding: 40px 24px;
+    margin-top: 24px;
+    text-align: center;
+}
+
+.review-empty-state h3 {
+    margin: 0 0 10px;
+    color: #1f2937;
+}
+
+.review-empty-state p {
+    color: #6b7280;
+    margin-bottom: 20px;
+}
+
+.seller-review-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.seller-review-stat {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.seller-review-stat strong {
+    font-size: 28px;
+    color: #15803d;
+}
+
+.seller-review-stat span {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.seller-review-customer {
+    color: #374151;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .seller-review-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .my-review-card {
+        padding: 16px;
+    }
+
+    .my-review-product img,
+    .review-image-placeholder {
+        width: 65px;
+        height: 65px;
+    }
+}
+/* ========================================
+   ADDITIONS FROM FRIEND'S CSS
+   Paste at the END of your globals.css
+======================================== */
+
+
+/* WISHLIST PAGE */
+
+.wishlist-count {
+    margin: 20px 0;
+    color: var(--muted);
+}
+
+.wishlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 22px;
+}
+
+.wishlist-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.wishlist-image {
+    display: block;
+    height: 190px;
+    background: #f8faf9;
+}
+
+.wishlist-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.no-image {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+}
+
+.wishlist-details {
+    padding: 16px;
+}
+
+.wishlist-product-name {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.wishlist-price {
+    color: var(--primary);
+    font-weight: 700;
+    margin: 10px 0;
+}
+
+.wishlist-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.view-product-btn,
+.remove-wishlist-btn,
+.wishlist-add-btn {
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.view-product-btn {
+    background: var(--primary);
+    color: white;
+}
+
+.remove-wishlist-btn {
+    background: var(--soft-red);
+    color: var(--red);
+    border: none;
+}
+
+.wishlist-add-btn {
+    background: white;
+    border: 1px solid var(--green);
+    color: var(--green);
+}
+
+.wishlist-button-message {
+    display: block;
+    margin-top: 6px;
+}
+
+/* Renamed from .empty-state so it does not override your existing .empty-state.
+   In your wishlist page, change className="empty-state" to className="wishlist-empty" */
+.wishlist-empty {
+    text-align: center;
+    padding: 65px 20px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.empty-icon {
+    font-size: 55px;
+    color: var(--green);
+    margin-bottom: 12px;
+}
+
+.wishlist-empty p {
+    color: var(--muted);
+    margin: 12px 0 22px;
+}
+
+@media (max-width: 600px) {
+    .wishlist-actions {
+        flex-direction: column;
+    }
+}
+
+
+/* WISHLIST BUTTON (older style, only needed if your JSX uses these class names) */
+
+.wishlist-button-container {
+    padding: 10px;
+}
+
+.wishlist-button {
+    width: 100%;
+    padding: 10px;
+    background: white;
+    color: #d6336c;
+    border: 1px solid #d6336c;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.wishlist-button:hover {
+    background: #d6336c;
+    color: white;
+}
+
+.wishlist-success {
+    color: var(--green);
+    font-size: 12px;
+}
+
+.wishlist-error {
+    color: var(--red);
+    font-size: 12px;
+}
+
+
+/* REVIEW SECTION (product details page) */
+
+.review-section {
+    margin-top: 40px;
+    padding: 25px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.review-heading h2 {
+    margin-bottom: 6px;
+}
+
+.review-heading p {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.review-summary {
+    margin: 20px 0;
+    padding: 20px;
+    background: #f8faf9;
+    border-radius: 8px;
+}
+
+.review-average {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.review-average strong {
+    font-size: 32px;
+}
+
+.review-average span {
+    color: #f59e0b;
+    letter-spacing: 2px;
+}
+
+.review-average small {
+    color: var(--muted);
+}
+
+.review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 600px;
+    margin: 25px 0;
+}
+
+.review-form h3 {
+    margin-bottom: 5px;
+}
+
+.review-form label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.review-form textarea {
+    resize: vertical;
+}
+
+.review-submit-btn {
+    width: fit-content;
+    padding: 11px 20px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+}
+
+.review-login-message {
+    margin: 20px 0;
+    color: var(--muted);
+}
+
+.review-list {
+    margin-top: 35px;
+}
+
+.review-list h3 {
+    margin-bottom: 18px;
+}
+
+.review-card {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.review-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.review-card-header small {
+    color: var(--muted);
+}
+
+.review-card p {
+    margin: 12px 0;
+    color: var(--muted);
+}
+
+.review-delete-btn {
+    padding: 7px 12px;
+    background: var(--soft-red);
+    color: var(--red);
+    border: none;
+    border-radius: 5px;
+}
+
+.no-reviews {
+    color: var(--muted);
+    padding: 15px 0;
+}
+
+
+/* PRODUCT ACTION BUTTONS (wishlist + add to cart on product cards) */
+
+.product-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    width: 100%;
+    gap: 0;
+    padding: 10px;
+}
+
+.wishlist-action-slot {
+    width: 25%;
+    padding-right: 5px;
+}
+
+.cart-action-slot {
+    width: 75%;
+    padding-left: 5px;
+}
+
+.wishlist-action-container {
+    width: 100%;
+}
+
+.wishlist-action-button {
+    width: 100%;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 3px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    color: #e11d48;
+    font-size: 22px;
+    font-weight: 500;
+}
+
+.wishlist-action-button:hover {
+    background: #fff1f2;
+}
+
+.wishlist-icon {
+    font-size: 17px;
+    line-height: 1;
+}
+
+.cart-action-button {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 6px;
+    background: var(--primary);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.cart-action-button:hover {
+    background: var(--primary-hover);
+}
+
+.wishlist-action-success,
+.cart-action-success {
+    color: var(--green);
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.wishlist-action-error,
+.cart-action-error {
+    color: var(--red);
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.product-actions-row > p {
+    width: 100%;
+}
+
+
+/* PRODUCT DETAILS: wishlist + add to cart row */
+
+.product-details-action-row {
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 15px;
+}
+
+.product-details-wishlist {
+    width: 25%;
+    padding-right: 5px;
+}
+
+.product-details-cart {
+    width: 75%;
+    padding-left: 5px;
+}
+
+.product-details-wishlist .wishlist-action-container {
+    width: 100%;
+    height: 100%;
+}
+
+.product-details-wishlist .wishlist-action-button {
+    width: 100%;
+    min-height: 44px;
+    height: 100%;
+    font-size: 23px;
+}
+
+.product-details-cart-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: var(--primary);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.product-details-cart-button:hover {
+    background: var(--primary-hover);
+}
+
+.product-management-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}

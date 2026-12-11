@@ -1,6 +1,7 @@
 
 import Link from "next/link";
 import ProductDetailsActions from "@/app/components/ProductDetailsActions";
+import ReviewSection from "@/app/components/ReviewSection";
 
 // Get one product from the backend using its ID
 async function getProduct(id) {
@@ -227,6 +228,11 @@ export default async function ProductDetailsPage({ params }) {
                 </div>
 
             </section>
+            {/* Customer Reviews */}
+            <ReviewSection
+                productId={String(product._id)}
+            />
+
 
         </main>
     );

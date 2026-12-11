@@ -133,10 +133,10 @@ const dashboardData = {
                 color: "red"
             },
             {
-                title: "Sales",
-                description: "Review your store's sales information.",
-                link: "/seller/sales",
-                icon: "↗",
+                title: "My Product Reviews",
+                description: "Read customer feedback on your products.",
+                link: "/seller/reviews",
+                icon: "☆",
                 color: "green"
             }
         ]
