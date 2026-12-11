@@ -1833,6 +1833,39 @@ button:disabled {
     border-radius: 9px;
 }
 
+.subcategory-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.subcategory-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.subcategory-actions .secondary-button,
+.subcategory-actions .danger-button {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.subcategory-item > a {
+    text-decoration: none;
+    color: inherit;
+}
+
+@media (max-width: 480px) {
+    .subcategory-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
 
 /* PUBLIC PRODUCT BROWSING PAGE */
 
@@ -2104,4 +2137,25 @@ button:disabled {
 .product-status-select:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+.forgot-password {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -8px;
+    margin-bottom: 8px;
+}
+
+.text-btn {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 4px 0;
+}
+
+.text-btn:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
 }

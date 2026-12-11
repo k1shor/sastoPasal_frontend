@@ -154,20 +154,47 @@ export default function CategoriesPage() {
                                     </button>
                                 </div>
                             )}
+                             {/* Subcategories */}
+                                {children.length > 0 && (
+                                    <div className="subcategory-list">
+                                        <strong>Subcategories</strong>
 
-                            {getChildren(category._id).length > 0 && (
-                                <div className="subcategory-list">
-                                    <strong>Subcategories</strong>
-                                    {getChildren(category._id).map(child => (
-                                        <Link
-                                            key={child._id}
-                                            href={`/categories/${child._id}`}
-                                        >
-                                            {child.category_name}
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
+                                        {children.map(child => (
+                                            <div
+                                                className="subcategory-item"
+                                                key={child._id}
+                                            >
+                                                <Link
+                                                    href={`/categories/${child._id}`}
+                                                >
+                                                    {child.category_name}
+                                                </Link>
+
+                                                {/* Subcategory Actions */}
+                                                {isAdmin && (
+                                                    <div className="subcategory-actions">
+                                                        <Link
+                                                            href={`/categories/${child._id}/edit`}
+                                                            className="secondary-button"
+                                                        >
+                                                            Edit
+                                                        </Link>
+
+                                                        <button
+                                                            type="button"
+                                                            className="danger-button"
+                                                            onClick={() =>
+                                                                handleDelete(child)
+                                                            }
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                         </section>
                     ))}
                 </div>

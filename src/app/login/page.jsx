@@ -18,9 +18,16 @@ export default function LoginPage() {
         email: "",
         password: ""
     });
+    // Forgot password form
+    const [resetEmail, setResetEmail] = useState("");
+    const [showForgotPassword, setShowForgotPassword] = useState(false);
 
     const [loading, setLoading] = useState(false);
+    const [resetLoading, setResetLoading] = useState(false);
+
     const [error, setError] = useState("");
+    const [resetError, setResetError] = useState("");
+    const [success, setSuccess] = useState("");
 
     const handleChange = (e) => {
         setForm({
@@ -58,6 +65,59 @@ export default function LoginPage() {
         }
     };
 
+
+     // Open forgot password section
+    const openForgotPassword = () => {
+        setResetEmail(form.email);
+        setShowForgotPassword(true);
+
+        setError("");
+        setResetError("");
+        setSuccess("");
+    };
+
+    // Return to login section
+    const closeForgotPassword = () => {
+        setShowForgotPassword(false);
+
+        setResetError("");
+        setSuccess("");
+    };
+
+    // Send password reset email
+    const handleForgotPassword = async (e) => {
+        e.preventDefault();
+
+        setResetError("");
+        setSuccess("");
+        setResetLoading(true);
+
+        try {
+            if (!resetEmail.trim()) {
+                throw new Error(
+                    "Please enter your registered email address."
+                );
+            }
+
+            const data = await forgetPassword(
+                resetEmail.trim()
+            );
+            setSuccess(
+                data.message ||
+                "If an account exists with this email, a password reset link has been sent. Please check your inbox."
+            );
+
+        } catch (err) {
+            setResetError(
+                err.message ||
+                "Unable to send password reset link."
+            );
+        } finally {
+            setResetLoading(false);
+        }
+    };
+
+
     return (
         <div className="auth-page">
             <div className="auth-card">
@@ -67,6 +127,74 @@ export default function LoginPage() {
                     Sasto Pasal
                 </Link>
 
+                {showForgotPassword ? (
+
+                    /* FORGOT PASSWORD SECTION */
+                    <>
+                        <h1>Forgot Password?</h1>
+
+                        <p className="auth-description">
+                            Don't worry! Enter your registered
+                            email address below and we will send
+                            you a password reset link.
+                        </p>
+
+                        {resetError && (
+                            <div className="form-error">
+                                {resetError}
+                            </div>
+                        )}
+
+                        {success && (
+                            <div className="form-success">
+                                {success}
+                            </div>
+                        )}
+                        <form
+                            onSubmit={handleForgotPassword}
+                            className="auth-form"
+                        >
+
+                            <label>Email Address</label>
+
+                            <input
+                                type="email"
+                                placeholder="Re-enter your email"
+                                value={resetEmail}
+                                onChange={(e) =>
+                                    setResetEmail(e.target.value)
+                                }
+                                required
+                            />
+
+                            <button
+                                type="submit"
+                                className="primary-btn auth-submit"
+                                disabled={resetLoading}
+                            >
+                                {resetLoading
+                                    ? "Sending Reset Link..."
+                                    : "Send Reset Link"}
+                            </button>
+                             </form>
+
+                        <p className="auth-bottom">
+                            Remember your password?
+
+                            <button
+                                type="button"
+                                className="text-btn"
+                                onClick={closeForgotPassword}
+                            >
+                                Back to Login
+                            </button>
+                        </p>
+                    </>
+
+                ) : (
+
+
+                <>
                 <h1>Welcome Back!</h1>
 
                 <p className="auth-description">
@@ -103,6 +231,18 @@ export default function LoginPage() {
                         onChange={handleChange}
                         required
                     />
+                
+                            {/* Forgot Password Link */}
+                            <div className="forgot-password">
+                                <button
+                                    type="button"
+                                    className="text-btn"
+                                    onClick={openForgotPassword}
+                                >
+                                    Forgot Password?
+                                </button>
+                            </div>
+
 
                     <button
                         type="submit"
@@ -122,6 +262,8 @@ export default function LoginPage() {
                     Don't have an account?
                     <Link href="/register"> Register here</Link>
                 </p>
+                </>
+                )}
 
                 <Link href="/" className="back-home">
                     ← Back to Homepage
