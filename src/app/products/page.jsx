@@ -6,6 +6,8 @@ import Link from "next/link";
 
 import { getActiveProducts } from "@/app/lib/productApi";
 import { getAllCategories } from "@/app/lib/categoryApi";
+import { getCurrentUser, getAuthToken } from "@/app/lib/auth";
+import { addToCart } from "@/app/lib/cartApi";
 
 export default function ProductsPage() {
 
@@ -14,6 +16,12 @@ export default function ProductsPage() {
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    // Customer cart states
+    const [isCustomer, setIsCustomer] = useState(false);
+    const [addingProductId, setAddingProductId] = useState(null);
+    const [cartMessages, setCartMessages] = useState({});
+    const [cartErrors, setCartErrors] = useState({});
 
     // Search and filter states
     const [keyword, setKeyword] = useState("");
@@ -29,6 +37,16 @@ export default function ProductsPage() {
     const [appliedMaxPrice, setAppliedMaxPrice] = useState(null);
 
     const [sortBy, setSortBy] = useState("");
+
+    // Check whether the logged-in user is a customer
+    useEffect(() => {
+        const user = getCurrentUser();
+        const token = getAuthToken();
+
+        setIsCustomer(
+            Boolean(user && token && Number(user.role) === 0)
+        );
+    }, []);
 
     // Fetch active products and categories
     useEffect(() => {
@@ -78,6 +96,45 @@ export default function ProductsPage() {
         };
 
     }, []);
+
+    // Add product to customer cart
+    async function handleAddToCart(productId) {
+
+        try {
+
+            setAddingProductId(productId);
+
+            setCartMessages(prev => ({
+                ...prev,
+                [productId]: ""
+            }));
+
+            setCartErrors(prev => ({
+                ...prev,
+                [productId]: ""
+            }));
+
+            const data = await addToCart(productId, 1);
+
+            setCartMessages(prev => ({
+                ...prev,
+                [productId]:
+                    data.message || "Product added to cart successfully!"
+            }));
+
+        } catch (error) {
+
+            setCartErrors(prev => ({
+                ...prev,
+                [productId]: error.message
+            }));
+
+        } finally {
+
+            setAddingProductId(null);
+
+        }
+    }
 
     // Handle product search
     function handleSearch() {
@@ -485,6 +542,45 @@ export default function ProductsPage() {
                                         </div>
 
                                     </Link>
+
+                                    {/* Add to Cart - Customer only */}
+                                    {isCustomer && (
+
+                                        <div className="add-to-cart-btn">
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleAddToCart(product._id)
+                                                }
+                                                disabled={
+                                                    addingProductId === product._id ||
+                                                    product.count_in_stock < 1
+                                                }
+                                                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg font-semibold transition w-full"
+                                            >
+                                                {addingProductId === product._id
+                                                    ? "Adding..."
+                                                    : product.count_in_stock < 1
+                                                    ? "Out of Stock"
+                                                    : "Add to Cart"}
+                                            </button>
+
+                                            {cartMessages[product._id] && (
+                                                <p className="text-green-600 text-sm mt-2">
+                                                    {cartMessages[product._id]}
+                                                </p>
+                                            )}
+
+                                            {cartErrors[product._id] && (
+                                                <p className="text-red-600 text-sm mt-2">
+                                                    {cartErrors[product._id]}
+                                                </p>
+                                            )}
+
+                                        </div>
+
+                                    )}
 
                                 </section>
 

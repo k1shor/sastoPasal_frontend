@@ -42,7 +42,7 @@ const dashboardData = {
             {
                 title: "My Orders",
                 description: "Track your purchases and orders.",
-                link: "/customer/orders",
+                link: "/my-orders",
                 icon: "▣",
                 color: "blue"
             },

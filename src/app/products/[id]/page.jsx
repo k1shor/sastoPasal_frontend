@@ -210,7 +210,7 @@ export default async function ProductDetailsPage({ params }) {
                                     <span>Accessories</span>
                                     <strong>
                                         {product.accessories || "None"}
-                                    </strong>
+                                     </strong>
                                 </div>
 
                             </div>

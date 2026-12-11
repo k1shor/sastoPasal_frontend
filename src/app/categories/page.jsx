@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -108,53 +107,56 @@ export default function CategoriesPage() {
                 </div>
             ) : (
                 <div className="category-grid">
-                    {parentCategories.map(category => (
-                        <section className="category-card" key={category._id}>
-                            <Link href={`/categories/${category._id}`}>
-                                {category.category_image ? (
-                                    <img
-                                        src={category.category_image}
-                                        alt={category.category_name}
-                                        className="category-image"
-                                    />
-                                ) : (
-                                    <div className="category-image-placeholder">
-                                        No image
+                    {parentCategories.map(category => {
+                        const children = getChildren(category._id);
+
+                        return (
+                            <section className="category-card" key={category._id}>
+                                <Link href={`/categories/${category._id}`}>
+                                    {category.category_image ? (
+                                        <img
+                                            src={category.category_image}
+                                            alt={category.category_name}
+                                            className="category-image"
+                                        />
+                                    ) : (
+                                        <div className="category-image-placeholder">
+                                            No image
+                                        </div>
+                                    )}
+
+                                    <div className="category-card-content">
+                                        <h3>{category.category_name}</h3>
+                                        <p>{children.length} subcategories</p>
+                                        <span className={
+                                            category.is_active
+                                                ? "status-active"
+                                                : "status-inactive"
+                                        }>
+                                            {category.is_active ? "Active" : "Inactive"}
+                                        </span>
+                                    </div>
+                                </Link>
+
+                                {isAdmin && (
+                                    <div className="category-actions">
+                                        <Link
+                                            href={`/categories/${category._id}/edit`}
+                                            className="secondary-button"
+                                        >
+                                            Edit
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            className="danger-button"
+                                            onClick={() => handleDelete(category)}
+                                        >
+                                            Delete
+                                        </button>
                                     </div>
                                 )}
 
-                                <div className="category-card-content">
-                                    <h3>{category.category_name}</h3>
-                                    <p>
-                                        {getChildren(category._id).length} subcategories
-                                    </p>
-                                    <span className={
-                                        category.is_active
-                                            ? "status-active"
-                                            : "status-inactive"
-                                    }>
-                                        {category.is_active ? "Active" : "Inactive"}
-                                    </span>
-                                </div>
-                            </Link>
-
-                            {isAdmin && (
-                                <div className="category-actions">
-                                    <Link
-                                        href={`/categories/${category._id}/edit`}
-                                        className="secondary-button"
-                                    >
-                                        Edit
-                                    </Link>
-                                    <button
-                                        className="danger-button"
-                                        onClick={() => handleDelete(category)}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            )}
-                             {/* Subcategories */}
+                                {/* Subcategories */}
                                 {children.length > 0 && (
                                     <div className="subcategory-list">
                                         <strong>Subcategories</strong>
@@ -164,9 +166,7 @@ export default function CategoriesPage() {
                                                 className="subcategory-item"
                                                 key={child._id}
                                             >
-                                                <Link
-                                                    href={`/categories/${child._id}`}
-                                                >
+                                                <Link href={`/categories/${child._id}`}>
                                                     {child.category_name}
                                                 </Link>
 
@@ -183,9 +183,7 @@ export default function CategoriesPage() {
                                                         <button
                                                             type="button"
                                                             className="danger-button"
-                                                            onClick={() =>
-                                                                handleDelete(child)
-                                                            }
+                                                            onClick={() => handleDelete(child)}
                                                         >
                                                             Delete
                                                         </button>
@@ -195,8 +193,9 @@ export default function CategoriesPage() {
                                         ))}
                                     </div>
                                 )}
-                        </section>
-                    ))}
+                            </section>
+                        );
+                    })}
                 </div>
             )}
         </main>

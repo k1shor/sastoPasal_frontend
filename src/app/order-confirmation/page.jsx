@@ -1,23 +1,67 @@
 "use client";
+
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+
+import RoleGuard from "../components/RoleGuard";
 
 export default function OrderConfirmationPage() {
+    const searchParams = useSearchParams();
+    const orderId = searchParams.get("orderId");
+
     return (
-        <div>
-            <h1>Order Placed Successfully!</h1>
+        <RoleGuard allowedRoles={[0]}>
+            <div className="order-confirmation-page">
+                <div className="order-confirmation-card">
 
-            <p>Thank you for shopping with Sasto Pasal.</p>
+                    <div className="confirmation-success-icon">
+                        ✓
+                    </div>
 
-            <p>Your order has been received successfully.</p>
+                    <h1>Order Placed Successfully!</h1>
 
-            <h2>Payment Method: Cash on Delivery (COD)</h2>
+                    <p className="confirmation-thank-you">
+                        Thank you for shopping with Sasto Pasal.
+                    </p>
 
-            <Link
-                href="/products"
-                className="inline-block mt-4 px-5 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
-            >
-                Continue Shopping
-            </Link>
-        </div>
+                    <p className="confirmation-message">
+                        Your order has been received successfully.
+                    </p>
+
+                    {orderId ? (
+                        <div className="confirmation-order-id">
+                            <span>Order ID</span>
+                            <strong>{orderId}</strong>
+                        </div>
+                    ) : (
+                        <p className="confirmation-error">
+                            Order ID is not available.
+                        </p>
+                    )}
+
+                    <div className="confirmation-payment">
+                        <span>Payment Method</span>
+                        <strong>Cash on Delivery (COD)</strong>
+                    </div>
+
+                    <div className="confirmation-actions">
+                        <Link
+                            href="/my-orders"
+                            className="primary-btn"
+                        >
+                            View My Orders
+                        </Link>
+
+                        <Link
+                            href="/products"
+                            className="secondary-btn"
+                        >
+                            Continue Shopping
+                        </Link>
+                    </div>
+
+                </div>
+            </div>
+        </RoleGuard>
     );
 }
