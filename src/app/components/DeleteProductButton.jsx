@@ -1,37 +1,56 @@
-"use client";
-import { useRouter } from "next/navigation";
 
-export default function DeleteProductButton({ productId }) {
-    const router = useRouter();
+"use client";
+
+import { useState } from "react";
+import { deleteProduct } from "@/app/lib/productApi";
+
+export default function DeleteProductButton({ productId, onDeleted }) {
+
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
     async function handleDelete() {
+
         const confirmed = window.confirm(
             "Are you sure you want to delete this product?"
-        )
+        );
 
         if (!confirmed) {
-            return
+            return;
         }
 
-        const response = await fetch(
-             `${process.env.NEXT_PUBLIC_API_URL}/api/product/${productId}`,
-            {
-                method: "DELETE",
+        try {
+            setLoading(true);
+            setError("");
+
+            await deleteProduct(productId);
+
+            // Update the product listing after deletion
+            if (onDeleted) {
+                onDeleted();
             }
-        )
 
-        const data = await response.json()
-
-        if (!response.ok) {
-            throw new Error(data.error || "Failed to delete product")
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setLoading(false);
         }
-
-        console.log("Product deleted:", data)
-        router.push("/products")
     }
 
     return (
-        <button type="button" onClick={handleDelete}>
-            Delete Product
-        </button>
-    )
+        <div>
+            <button
+                type="button"
+                onClick={handleDelete}
+                disabled={loading}
+                className="danger-button"
+            >
+                {loading ? "Deleting..." : "Delete Product"}
+            </button>
+
+            {error && (
+                <p className="error-message">{error}</p>
+            )}
+        </div>
+    );
 }

@@ -1,278 +1,584 @@
+
 "use client";
+
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function AddProductPage() {
+import RoleGuard from "@/app/components/RoleGuard";
 
-    const [productName, setProductName] = useState("")
-    const [description, setDescription] = useState("")
-    const [brand, setBrand] = useState("")
-    const [price, setPrice] = useState("")
-    const [stock, setStock] = useState("")
-    const [condition, setCondition] = useState("New")
-    const [usedCondition, setUsedCondition] = useState("")
-    const [productAge, setProductAge] = useState("")
-    const [defects, setDefects] = useState("")
-    const [repairHistory, setRepairHistory] = useState("")
-    const [accessories, setAccessories] = useState("")
-    const [images, setImages] = useState([])
+import { getAllCategories } from "@/app/lib/categoryApi";
+import { addProduct } from "@/app/lib/productApi";
+import { getCurrentUser } from "@/app/lib/auth";
 
-    //Categories part
-    const [categories, setCategories] = useState([])
-    const [selectedCategory, setSelectedCategory] = useState("")
-    const [selectedSubCategory, setSelectedSubCategory] = useState("")
+function AddProductForm() {
 
-    const [message, setMessage] = useState("")
-    const [error, setError] = useState("")
+    const router = useRouter();
 
+    const [productName, setProductName] = useState("");
+    const [description, setDescription] = useState("");
+    const [brand, setBrand] = useState("");
+    const [price, setPrice] = useState("");
+    const [stock, setStock] = useState("");
+    const [condition, setCondition] = useState("New");
 
+    // Used product details
+    const [usedCondition, setUsedCondition] = useState("");
+    const [productAge, setProductAge] = useState("");
+    const [defects, setDefects] = useState("");
+    const [repairHistory, setRepairHistory] = useState("");
+    const [accessories, setAccessories] = useState("");
+
+    const [images, setImages] = useState([]);
+
+    // Categories
+    const [categories, setCategories] = useState([]);
+    const [selectedCategory, setSelectedCategory] = useState("");
+    const [selectedSubCategory, setSelectedSubCategory] = useState("");
+
+    const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    // Fetch categories when the page loads
     useEffect(() => {
-        async function fetchCategories() {
-            try {
-                const response = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/category/getallcategories`
-                )
 
-                if (!response.ok) {
-                    throw new Error("Failed to fetch categories")
+        let isMounted = true;
+
+        async function fetchCategories() {
+
+            try {
+                const data = await getAllCategories();
+
+                if (isMounted) {
+                    setCategories(Array.isArray(data) ? data : []);
                 }
 
-                const data = await response.json()
-                setCategories(data)
-
             } catch (error) {
-                setError(error.message)
+
+                if (isMounted) {
+                    setError(error.message);
+                }
             }
         }
 
-        fetchCategories()
-    }, [])
+        fetchCategories();
 
+        return () => {
+            isMounted = false;
+        };
+
+    }, []);
+
+    // Get parent categories
     const parentCategories = categories.filter(
-        (category) => category.parent_category === null
-    )
+        category => !category.parent_category
+    );
 
-    const subCategories = categories.filter(
-        (category) => category.parent_category?._id === selectedCategory
-    )
+    // Get subcategories belonging to selected category
+    const subCategories = categories.filter(category => {
 
+        const parentId =
+            typeof category.parent_category === "object"
+                ? category.parent_category?._id
+                : category.parent_category;
+
+        return String(parentId) === String(selectedCategory);
+    });
+
+    // Handle product image selection
+    function handleImageChange(event) {
+
+        const selectedImages = Array.from(event.target.files || []);
+
+        if (selectedImages.length > 2) {
+            setError("You can upload a maximum of 2 product images.");
+            setImages([]);
+            event.target.value = "";
+            return;
+        }
+
+        setError("");
+        setImages(selectedImages);
+    }
+
+    // Handle adding a product
     async function handleSubmit(event) {
-        event.preventDefault()
 
-        setMessage("")
-        setError("")
+        event.preventDefault();
+
+        setMessage("");
+        setError("");
+
+        if (images.length === 0) {
+            setError("Please select at least one product image.");
+            return;
+        }
+
+        if (!selectedCategory || !selectedSubCategory) {
+            setError("Please select a category and subcategory.");
+            return;
+        }
 
         try {
+
+            setLoading(true);
+
             const formData = new FormData();
 
-            // Field names must match the backend validation/model
-            formData.append("product_name", productName)
-            formData.append("product_description", description)
-            formData.append("product_brand", brand)
-            formData.append("product_price", price)
-            formData.append("count_in_stock", stock)
-            formData.append("product_condition", condition)
+            // Product information
+            formData.append("product_name", productName);
+            formData.append("product_description", description);
+            formData.append("product_brand", brand);
+            formData.append("product_price", price);
+            formData.append("count_in_stock", stock);
+            formData.append("product_condition", condition);
 
-            formData.append("category", selectedCategory)
-            formData.append("subCategory", selectedSubCategory)
+            // Category information
+            formData.append("category", selectedCategory);
+            formData.append("subCategory", selectedSubCategory);
 
+            // Additional information for used products
             if (condition === "Used") {
-                formData.append("usedCondition", usedCondition)
-                formData.append("productAge", productAge)
-                formData.append("defects", defects)
-                formData.append("repairHistory", repairHistory)
-                formData.append("accessories", accessories)
+                formData.append("usedCondition", usedCondition);
+                formData.append("productAge", productAge);
+                formData.append("defects", defects);
+                formData.append("repairHistory", repairHistory);
+                formData.append("accessories", accessories);
             }
 
+            // Product images
             for (const image of images) {
-                formData.append("product_image", image)
+                formData.append("product_image", image);
             }
 
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/product`,
-                {
-                    method: "POST",
-                    body: formData,
-                }
-            )
+            // Call Product API helper
+            const data = await addProduct(formData);
 
-            if (!response.ok) {
-                const errorData = await response.json()
-                throw new Error(errorData.error || "Failed to add product")
+            console.log("Product added:", data);
+
+            // Get the logged-in user's role
+            const user = getCurrentUser();
+
+            // Redirect according to the user's role
+            if (Number(user?.role) === 1) {
+
+                router.replace("/admin/products");
+
+            } else if (Number(user?.role) === 2) {
+
+                router.replace("/seller/products");
+
+            } else {
+
+                router.replace("/products");
+
             }
 
-            const data = await response.json()
-
-            console.log("Product added:", data)
-            setMessage("Product added successfully!")
         } catch (error) {
-            setError(error.message)
+
+            setError(error.message);
+
+        } finally {
+
+            setLoading(false);
+
         }
     }
 
     return (
-        <main>
-            <h1>Add Product</h1>
-            <form onSubmit={handleSubmit}>
-                <div>
-                    <label>Product Name</label>
-                    <input
-                        type="text"
-                        value={productName}
-                        onChange={(event) => setProductName(event.target.value)}
-                    />
-                </div><br/>
 
-                <div>
-                    <label>Description</label>
-                    <textarea
-                        value={description}
-                        onChange={(event) => setDescription(event.target.value)}
-                    />
-                </div><br/>
+        <main className="product-form-page">
 
-                <div>
-                    <label>Product Images</label>
-                    <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(event) => setImages(event.target.files)}
-                    />
-                </div><br/>
+            {/* Page heading */}
+            <header className="product-form-header">
 
-                <div>
-                    <label>Brand</label>
-                    <input
-                        type="text"
-                        value={brand}
-                        onChange={(event) => setBrand(event.target.value)}
-                    />
-                </div><br/>
+                <h1>Add Product</h1>
 
-                <div>
-                    <label>Category</label>
-                    <select
-                        value={selectedCategory}
-                        onChange={(event) => {
-                            setSelectedCategory(event.target.value)
-                            setSelectedSubCategory("")
-                        }}
-                        required
-                    >
-                        <option value="">Select Category</option>
+                <p>
+                    Enter product information to add a new listing to Sasto Pasal.
+                </p>
 
-                        {parentCategories.map((category) => (
-                            <option key={category._id} value={category._id}>
-                                {category.category_name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <br />
+            </header>
 
-                <div>
-                    <label>Subcategory</label>
-                    <select
-                        value={selectedSubCategory}
-                        onChange={(event) => setSelectedSubCategory(event.target.value)}
-                        disabled={!selectedCategory}
-                        required
-                    >
-                        <option value="">Select Subcategory</option>
+            <section className="product-form-card">
 
-                        {subCategories.map((category) => (
-                            <option key={category._id} value={category._id}>
-                                {category.category_name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <br />
+                <form
+                    className="management-form product-form"
+                    onSubmit={handleSubmit}
+                >
 
-                <div>
-                    <label>Price</label>
-                    <input
-                        type="number"
-                        value={price}
-                        onChange={(event) => setPrice(event.target.value)}
-                    />
-                </div><br/>
+                    <div className="product-form-grid">
 
-                <div>
-                    <label>Stock</label>
-                    <input
-                        type="number"
-                        value={stock}
-                        onChange={(event) => setStock(event.target.value)}
-                    />
-                </div><br/>
+                        {/* Product Name */}
+                        <div className="product-form-field">
 
-                <div>
-                    <label>Condition</label>
-                    <select
-                        value={condition}
-                        onChange={(event) => setCondition(event.target.value)}
-                    >
-                        <option value="New">New</option>
-                        <option value="Used">Used</option>
-                    </select>
-                    
-                    {condition === "Used" && (
-                        <div>
-                            <h2>Used Product Details</h2>
+                            <label htmlFor="productName">
+                                Product Name
+                            </label>
 
-                            <label>Used Condition</label>
+                            <input
+                                id="productName"
+                                type="text"
+                                value={productName}
+                                onChange={event =>
+                                    setProductName(event.target.value)
+                                }
+                                required
+                            />
+
+                        </div>
+
+                        {/* Brand */}
+                        <div className="product-form-field">
+
+                            <label htmlFor="brand">
+                                Brand
+                            </label>
+
+                            <input
+                                id="brand"
+                                type="text"
+                                value={brand}
+                                onChange={event =>
+                                    setBrand(event.target.value)
+                                }
+                                required
+                            />
+
+                        </div>
+
+                        {/* Description */}
+                        <div className="product-form-field full-width">
+
+                            <label htmlFor="description">
+                                Description
+                            </label>
+
+                            <textarea
+                                id="description"
+                                value={description}
+                                onChange={event =>
+                                    setDescription(event.target.value)
+                                }
+                                required
+                            />
+
+                        </div>
+
+                        {/* Product Images */}
+                        <div className="product-form-field full-width">
+
+                            <label htmlFor="images">
+                                Product Images
+                            </label>
+
+                            <input
+                                id="images"
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                onChange={handleImageChange}
+                                required
+                            />
+
+                            <p className="product-form-help">
+                                Select at least one image. You can upload a maximum of 2 images.
+                            </p>
+
+                            <p className="product-form-help">
+                                {images.length} image(s) selected.
+                            </p>
+
+                        </div>
+
+                        {/* Category */}
+                        <div className="product-form-field">
+
+                            <label htmlFor="category">
+                                Category
+                            </label>
+
                             <select
-                                value={usedCondition}
-                                onChange={(event) => setUsedCondition(event.target.value)}
+                                id="category"
+                                value={selectedCategory}
+                                onChange={event => {
+                                    setSelectedCategory(event.target.value);
+                                    setSelectedSubCategory("");
+                                }}
+                                required
                             >
-                                <option value="">Select condition</option>
-                                <option value="Like New">Like New</option>
-                                <option value="Excellent">Excellent</option>
-                                <option value="Good">Good</option>
-                                <option value="Fair">Fair</option>
+
+                                <option value="">Select Category</option>
+
+                                {parentCategories.map(category => (
+                                    <option
+                                        key={category._id}
+                                        value={category._id}
+                                    >
+                                        {category.category_name}
+                                    </option>
+                                ))}
+
                             </select>
 
-                            <br />
-
-                            <label>Product Age (years)</label>
-                            <input
-                                type="number"
-                                value={productAge}
-                                onChange={(event) => setProductAge(event.target.value)}
-                            />
-                            <br />
-
-                            <label>Defects</label>
-                            <textarea
-                                value={defects}
-                                onChange={(event) => setDefects(event.target.value)}
-                            />
-
-                            <br />
-
-                            <label>Repair History</label>
-                            <textarea
-                                value={repairHistory}
-                                onChange={(event) => setRepairHistory(event.target.value)}
-                            />
-
-                            <br />
-
-                            <label>Accessories</label>
-                            <textarea
-                                value={accessories}
-                                onChange={(event) => setAccessories(event.target.value)}
-                            />
                         </div>
-                    )}
-                </div>
-                <button type="submit">
-                    Add Product
-                </button>
-            </form>
-            {message && <p>{message}</p>}
-            {error && <p>{error}</p>} 
+
+                        {/* Subcategory */}
+                        <div className="product-form-field">
+
+                            <label htmlFor="subCategory">
+                                Subcategory
+                            </label>
+
+                            <select
+                                id="subCategory"
+                                value={selectedSubCategory}
+                                onChange={event =>
+                                    setSelectedSubCategory(event.target.value)
+                                }
+                                disabled={!selectedCategory}
+                                required
+                            >
+
+                                <option value="">Select Subcategory</option>
+
+                                {subCategories.map(category => (
+                                    <option
+                                        key={category._id}
+                                        value={category._id}
+                                    >
+                                        {category.category_name}
+                                    </option>
+                                ))}
+
+                            </select>
+
+                        </div>
+
+                        {/* Price */}
+                        <div className="product-form-field">
+
+                            <label htmlFor="price">
+                                Price
+                            </label>
+
+                            <input
+                                id="price"
+                                type="number"
+                                value={price}
+                                onChange={event =>
+                                    setPrice(event.target.value)
+                                }
+                                min="0"
+                                required
+                            />
+
+                        </div>
+
+                        {/* Stock */}
+                        <div className="product-form-field">
+
+                            <label htmlFor="stock">
+                                Stock
+                            </label>
+
+                            <input
+                                id="stock"
+                                type="number"
+                                value={stock}
+                                onChange={event =>
+                                    setStock(event.target.value)
+                                }
+                                min="0"
+                                required
+                            />
+
+                        </div>
+
+                        {/* Product Condition */}
+                        <div className="product-form-field full-width">
+
+                            <label htmlFor="condition">
+                                Condition
+                            </label>
+
+                            <select
+                                id="condition"
+                                value={condition}
+                                onChange={event => {
+
+                                    setCondition(event.target.value);
+
+                                    if (event.target.value === "New") {
+                                        setUsedCondition("");
+                                        setProductAge("");
+                                        setDefects("");
+                                        setRepairHistory("");
+                                        setAccessories("");
+                                    }
+
+                                }}
+                            >
+
+                                <option value="New">New</option>
+                                <option value="Used">Used</option>
+
+                            </select>
+
+                        </div>
+
+                        {/* Used Product Details */}
+                        {condition === "Used" && (
+
+                            <section className="product-form-section">
+
+                                <h2>Used Product Details</h2>
+
+                                <div className="product-form-grid">
+
+                                    <div className="product-form-field">
+
+                                        <label htmlFor="usedCondition">
+                                            Used Condition
+                                        </label>
+
+                                        <select
+                                            id="usedCondition"
+                                            value={usedCondition}
+                                            onChange={event =>
+                                                setUsedCondition(event.target.value)
+                                            }
+                                            required
+                                        >
+
+                                            <option value="">Select condition</option>
+                                            <option value="Like New">Like New</option>
+                                            <option value="Excellent">Excellent</option>
+                                            <option value="Good">Good</option>
+                                            <option value="Fair">Fair</option>
+
+                                        </select>
+
+                                    </div>
+
+                                    <div className="product-form-field">
+
+                                        <label htmlFor="productAge">
+                                            Product Age (years)
+                                        </label>
+
+                                        <input
+                                            id="productAge"
+                                            type="number"
+                                            value={productAge}
+                                            onChange={event =>
+                                                setProductAge(event.target.value)
+                                            }
+                                            min="0"
+                                        />
+
+                                    </div>
+
+                                    <div className="product-form-field full-width">
+
+                                        <label htmlFor="defects">
+                                            Defects
+                                        </label>
+
+                                        <textarea
+                                            id="defects"
+                                            value={defects}
+                                            onChange={event =>
+                                                setDefects(event.target.value)
+                                            }
+                                        />
+
+                                    </div>
+
+                                    <div className="product-form-field full-width">
+
+                                        <label htmlFor="repairHistory">
+                                            Repair History
+                                        </label>
+
+                                        <textarea
+                                            id="repairHistory"
+                                            value={repairHistory}
+                                            onChange={event =>
+                                                setRepairHistory(event.target.value)
+                                            }
+                                        />
+
+                                    </div>
+
+                                    <div className="product-form-field full-width">
+
+                                        <label htmlFor="accessories">
+                                            Accessories
+                                        </label>
+
+                                        <textarea
+                                            id="accessories"
+                                            value={accessories}
+                                            onChange={event =>
+                                                setAccessories(event.target.value)
+                                            }
+                                        />
+
+                                    </div>
+
+                                </div>
+
+                            </section>
+                        )}
+
+                        {/* Messages */}
+                        {message && (
+                            <p className="success-message">
+                                {message}
+                            </p>
+                        )}
+
+                        {error && (
+                            <p className="error-message">
+                                {error}
+                            </p>
+                        )}
+
+                        {/* Submit Button */}
+                        <div className="product-form-actions">
+
+                            <button
+                                type="submit"
+                                className="primary-button product-form-submit"
+                                disabled={loading}
+                            >
+                                {loading
+                                    ? "Adding Product..."
+                                    : "Add Product"}
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </section>
+
         </main>
-    )
+    );
+}
+
+// Only Admin and approved Sellers can access this page
+export default function AddProductPage() {
+
+    return (
+        <RoleGuard
+            allowedRoles={[1, 2]}
+            requireApprovedSeller
+        >
+            <AddProductForm />
+        </RoleGuard>
+    );
 }

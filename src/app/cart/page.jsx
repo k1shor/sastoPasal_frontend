@@ -8,16 +8,16 @@ export default function CartPage() {
     const [cartItems, setCartItems] = useState([
         {
             _id: "1",
-            product_name: "Samsung Galaxy Phone",
-            product_price: 25000,
-            product_image: "",
+            product_name: "Acer Aspire",
+            product_price: 68000,
+            product_image: "https://res.cloudinary.com/d5kobkj3/image/upload/sasto_pasal/product/mnmghfpikpuglzy1uigm",
             quantity: 1
         },
         {
             _id: "2",
-            product_name: "Wireless Headphones",
-            product_price: 3500,
-            product_image: "",
+            product_name: "Dell Inspiron",
+            product_price: 75000,
+            product_image: "https://res.cloudinary.com/d5kobkj3/image/upload/v1796865793/sasto_pasal/product/jqnvggzmjpy7tkakxgur.jpg",
             quantity: 2
         }
 

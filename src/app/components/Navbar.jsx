@@ -1,35 +1,156 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
+import {
+    getCurrentUser,
+    logoutUser,
+    getDashboardPath
+} from "../lib/auth";
 
 export default function Navbar() {
-    return (
-        <nav className="bg-blue-600 text-white px-8 py-4">
-            <div className="flex flex-col sm:flex-row items-center justify-between">
+    const [user, setUser] = useState(null);
+    const [search, setSearch] = useState("");
+    const [menuOpen, setMenuOpen] = useState(false);
 
-                {/* Logo */}
-                <Link href="/" className="text-2xl font-bold">
-                    Sasto Pasal
+    const router = useRouter();
+    const pathname = usePathname();
+
+    useEffect(() => {
+        setUser(getCurrentUser());
+    }, [pathname]);
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+
+        const keyword = search.trim();
+
+        if (keyword) {
+            router.push(
+                `/products?search=${encodeURIComponent(keyword)}`
+            );
+            setSearch("");
+            setMenuOpen(false);
+        }
+    };
+
+    const handleLogout = () => {
+        logoutUser();
+    };
+
+    const role = user ? Number(user.role) : null;
+
+    return (
+        <header className="navbar">
+            <div className="navbar-container">
+
+                <Link href="/" className="navbar-logo">
+                    <span className="logo-icon">S</span>
+                    <span>Sasto Pasal</span>
                 </Link>
 
-                {/* Navigation Links */}
-                <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 mt-4 sm:mt-0">
-                    <Link href="/" className="hover:text-gray-200">
-                        Home
-                    </Link>
+                <button
+                    className="mobile-menu-button"
+                    onClick={() => setMenuOpen(!menuOpen)}
+                    aria-label="Toggle navigation"
+                    aria-expanded={menuOpen}
+                >
+                    {menuOpen ? "✕" : "☰"}
+                </button>
 
-                    <Link href="/products" className="hover:text-gray-200">
-                        Products
-                    </Link>
+                <nav className={`navbar-content ${menuOpen ? "open" : ""}`}>
 
-                    <Link href="/cart" className="hover:text-gray-200">
-                        Cart
-                    </Link>
+                    <div className="navbar-links">
+                        <Link href="/" onClick={() => setMenuOpen(false)}>
+                            Home
+                        </Link>
 
-                    <Link href="/my-orders" className="hover:text-gray-200">
-                        My Orders
-                    </Link>
-                </div>
+                        <Link href="/categories" onClick={() => setMenuOpen(false)}>
+                            Categories
+                        </Link>
 
+                        <Link href="/products" onClick={() => setMenuOpen(false)}>
+                            Products
+                        </Link>
+                    </div>
+
+                    <form
+                        className="navbar-search"
+                        onSubmit={handleSearch}
+                    >
+                        <input
+                            type="search"
+                            placeholder="Search products..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+
+                        <button type="submit">
+                            Search
+                        </button>
+                    </form>
+
+                    <div className="navbar-actions">
+
+                        {!user ? (
+                            <>
+                                <Link
+                                    href="/login"
+                                    className="login-link"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    Login
+                                </Link>
+
+                                <Link
+                                    href="/register"
+                                    className="register-link"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    Register
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                {role === 0 && (
+                                    <>
+                                        <Link href="/customer/cart">
+                                            Cart
+                                        </Link>
+
+                                        <Link href="/customer/wishlist">
+                                            Wishlist
+                                        </Link>
+                                    </>
+                                )}
+
+                                <Link
+                                    href={getDashboardPath(role)}
+                                    className="account-link"
+                                    onClick={() => setMenuOpen(false)}
+                                >
+                                    {role === 1
+                                        ? "Admin Dashboard"
+                                        : role === 2
+                                        ? "Seller Dashboard"
+                                        : "My Account"}
+                                </Link>
+
+                                <button
+                                    className="logout-link"
+                                    onClick={handleLogout}
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        )}
+
+                    </div>
+                </nav>
             </div>
-        </nav>
+        </header>
     );
 }
