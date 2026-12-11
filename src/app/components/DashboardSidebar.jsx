@@ -22,14 +22,15 @@ const menus = {
         { name: "Manage Users", link: "/admin/users", icon: "♙" },
         { name: "Seller Verification", link: "/admin/verifications", icon: "✓" },
         { name: "Categories", link: "/categories", icon: "▤" },
-        { name: "Products", link: "/admin/products", icon: "▦" },
+        { name: "Products", link: "/products", icon: "▦" },
+        { name: "Seller Product Listings", link: "/admin/seller-products", icon: "▦" },
+        { name: "Inventory", link: "/admin/inventory", icon: "▤" },
         { name: "Orders", link: "/admin/orders", icon: "▣" }
     ],
 
     2: [
         { name: "Dashboard", link: "/seller/dashboard", icon: "⌂" },
-        { name: "My Products", link: "/seller/products", icon: "▦" },
-        { name: "Add Product", link: "/seller/products/add", icon: "+" },
+        { name: "Products", link: "/products", icon: "▦" },
         { name: "Inventory", link: "/seller/inventory", icon: "▤" },
         { name: "My Orders", link: "/seller/orders", icon: "▣" },
         { name: "Sales", link: "/seller/sales", icon: "↗" },
@@ -45,6 +46,7 @@ const roleNames = {
 };
 
 export default function DashboardSidebar({ role }) {
+
     const pathname = usePathname();
     const currentRole = Number(role);
     const selectedMenus = menus[currentRole] || [];
@@ -62,7 +64,9 @@ export default function DashboardSidebar({ role }) {
             </div>
 
             <nav className="sidebar-nav">
+
                 {selectedMenus.map((item) => {
+
                     const active =
                         pathname === item.link ||
                         (item.link !== "/" &&
@@ -77,10 +81,12 @@ export default function DashboardSidebar({ role }) {
                             <span className="sidebar-icon">
                                 {item.icon}
                             </span>
+
                             {item.name}
                         </Link>
                     );
                 })}
+
             </nav>
 
             <div className="sidebar-bottom">

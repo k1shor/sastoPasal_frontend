@@ -25,7 +25,6 @@ export default function AdminUsersPage() {
             const data = await getAllUsers();
             setUsers(Array.isArray(data) ? data : []);
             setError("");
-            
         } catch (err) {
             setError(err.message);
         } finally {
@@ -33,10 +32,34 @@ export default function AdminUsersPage() {
         }
     };
 
-    useEffect(() => {
-        loadUsers();
-    }, []);
+useEffect(() => {
+    let isMounted = true;
 
+    const fetchUsers = async () => {
+        try {
+            const data = await getAllUsers();
+
+            if (isMounted) {
+                setUsers(Array.isArray(data) ? data : []);
+                setError("");
+            }
+        } catch (err) {
+            if (isMounted) {
+                setError(err.message);
+            }
+        } finally {
+            if (isMounted) {
+                setLoading(false);
+            }
+        }
+    };
+
+    fetchUsers();
+
+    return () => {
+        isMounted = false;
+    };
+}, []);
     const changeRole = async (user, role) => {
         try {
             setBusyId(user._id);

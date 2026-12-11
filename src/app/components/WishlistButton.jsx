@@ -7,38 +7,50 @@ import { addToWishlist } from "../../lib/wishlistApi";
 export default function WishlistButton({ productId }) {
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
 
-    const handleAdd = async () => {
-        if (!productId) return;
-
+    const handleAddToWishlist = async () => {
         try {
             setLoading(true);
             setMessage("");
+            setError("");
 
-            const data = await addToWishlist(productId);
-            setMessage(data.message || "Added to wishlist.");
-        } catch (error) {
-            setMessage(error.message || "Could not add product.");
+            await addToWishlist(productId);
+
+            setMessage("Added to wishlist!");
+        } catch (err) {
+            if (err.message?.includes("already in your wishlist")) {
+                setError("Already in your wishlist.");
+            } else if (
+                err.message?.toLowerCase().includes("not logged in") ||
+                err.message?.toLowerCase().includes("token")
+            ) {
+                setError("Please log in to use your wishlist.");
+            } else {
+                setError(err.message || "Could not add to wishlist.");
+            }
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="wishlist-button-wrapper">
+        <div className="wishlist-button-container">
             <button
                 type="button"
-                className="wishlist-add-btn"
-                onClick={handleAdd}
+                className="wishlist-button"
+                onClick={handleAddToWishlist}
                 disabled={loading}
             >
                 {loading ? "Adding..." : "♡ Add to Wishlist"}
             </button>
 
             {message && (
-                <small className="wishlist-button-message">
-                    {message}
-                </small>
+                <p className="wishlist-success">{message}</p>
+            )}
+
+            {error && (
+                <p className="wishlist-error">{error}</p>
             )}
         </div>
     );

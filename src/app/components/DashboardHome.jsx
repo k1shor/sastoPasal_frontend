@@ -113,17 +113,10 @@ const dashboardData = {
         cards: [
             {
                 title: "My Products",
-                description: "View and manage your own product listings.",
+                description: "View products and manage your own listings.",
                 link: "/seller/products",
                 icon: "▦",
                 color: "blue"
-            },
-            {
-                title: "Add Product",
-                description: "List a new product in the marketplace.",
-                link: "/seller/products/add",
-                icon: "+",
-                color: "green"
             },
             {
                 title: "Inventory",
@@ -151,12 +144,14 @@ const dashboardData = {
 };
 
 export default function DashboardHome({ role }) {
+
     const router = useRouter();
 
     const [user, setUser] = useState(null);
     const [checking, setChecking] = useState(true);
 
     useEffect(() => {
+
         const currentUser = getCurrentUser();
 
         if (!currentUser) {
@@ -196,6 +191,7 @@ export default function DashboardHome({ role }) {
             <main className="dashboard-main">
 
                 <header className="dashboard-header">
+
                     <div>
                         <span className="dashboard-label">
                             SASTO PASAL / {data.title.toUpperCase()}
@@ -207,6 +203,7 @@ export default function DashboardHome({ role }) {
                     </div>
 
                     <div className="dashboard-user">
+
                         <div className="user-avatar">
                             {(user.username || user.email || "U")
                                 .charAt(0).toUpperCase()}
@@ -216,6 +213,7 @@ export default function DashboardHome({ role }) {
                             <span>
                                 {user.username || user.email}
                             </span>
+
                             <small>
                                 {Number(role) === 0
                                     ? "Customer"
@@ -224,11 +222,15 @@ export default function DashboardHome({ role }) {
                                     : "Seller"}
                             </small>
                         </div>
+
                     </div>
+
                 </header>
 
                 <section className="dashboard-intro">
+
                     <h2>{data.title}</h2>
+
                     <p>
                         Select a section below to manage your
                         {Number(role) === 0
@@ -237,16 +239,19 @@ export default function DashboardHome({ role }) {
                             ? " marketplace."
                             : " store activities."}
                     </p>
+
                 </section>
 
                 <section className="dashboard-card-grid">
 
                     {data.cards.map((card) => (
+
                         <Link
                             href={card.link}
                             key={card.title}
                             className="dashboard-card"
                         >
+
                             <div className={`dashboard-card-icon ${card.color}`}>
                                 {card.icon}
                             </div>
@@ -258,7 +263,9 @@ export default function DashboardHome({ role }) {
                             <span className="dashboard-card-link">
                                 Open section →
                             </span>
+
                         </Link>
+
                     ))}
 
                 </section>
