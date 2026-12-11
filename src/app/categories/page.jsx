@@ -3,7 +3,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getAllCategories, deleteCategory } from "../lib/categoryApi";
+import {
+    getAllCategories,
+    deleteCategory
+} from "../lib/categoryApi";
 import { getCurrentUser } from "../lib/auth";
 
 export default function CategoriesPage() {
@@ -36,15 +39,19 @@ export default function CategoriesPage() {
     const isAdmin = role === 1;
 
     const handleDelete = async (category) => {
-        if (!window.confirm(
-            `Delete "${category.category_name}"?`
-        )) return;
+        if (
+            !window.confirm(
+                `Delete "${category.category_name}"?`
+            )
+        ) return;
 
         try {
             await deleteCategory(category._id);
 
             setCategories(previous =>
-                previous.filter(item => item._id !== category._id)
+                previous.filter(
+                    item => item._id !== category._id
+                )
             );
         } catch (err) {
             setError(err.message);
@@ -61,115 +68,193 @@ export default function CategoriesPage() {
 
             return (
                 parent &&
-                (typeof parent === "object" ? parent._id : parent) === parentId
+                (typeof parent === "object"
+                    ? parent._id
+                    : parent) === parentId
             );
         });
 
     if (loading) {
-        return <main className="management-page">Loading categories...</main>;
+        return (
+            <main className="management-page">
+                Loading categories...
+            </main>
+        );
     }
 
     return (
         <main className="management-page">
+
+            {/* Page Header */}
             <div className="management-header">
                 <div>
                     <h1>Product Categories</h1>
-                    <p>Explore categories and subcategories available at Sasto Pasal.</p>
+                    <p>
+                        Explore categories and subcategories
+                        available at Sasto Pasal.
+                    </p>
                 </div>
 
                 {isAdmin && (
-                    <Link href="/categories/add" className="primary-button">
+                    <Link
+                        href="/categories/add"
+                        className="primary-button"
+                    >
                         + Add Category
                     </Link>
                 )}
             </div>
 
-            {error && <p className="error-message">{error}</p>}
+            {error && (
+                <p className="error-message">{error}</p>
+            )}
 
+            {/* Category Summary */}
             <div className="category-summary">
                 <div className="summary-card">
                     <strong>{categories.length}</strong>
                     <span>Total Categories</span>
                 </div>
+
                 <div className="summary-card">
                     <strong>{parentCategories.length}</strong>
                     <span>Main Categories</span>
                 </div>
+
                 <div className="summary-card">
-                    <strong>{categories.length - parentCategories.length}</strong>
+                    <strong>
+                        {categories.length - parentCategories.length}
+                    </strong>
                     <span>Subcategories</span>
                 </div>
             </div>
 
+            {/* Category Listing */}
             {parentCategories.length === 0 ? (
                 <div className="empty-state">
                     <h3>No categories available</h3>
-                    <p>Categories will appear here once they have been added.</p>
+                    <p>
+                        Categories will appear here once
+                        they have been added.
+                    </p>
                 </div>
             ) : (
                 <div className="category-grid">
-                    {parentCategories.map(category => (
-                        <section className="category-card" key={category._id}>
-                            <Link href={`/categories/${category._id}`}>
-                                {category.category_image ? (
-                                    <img
-                                        src={category.category_image}
-                                        alt={category.category_name}
-                                        className="category-image"
-                                    />
-                                ) : (
-                                    <div className="category-image-placeholder">
-                                        No image
+
+                    {parentCategories.map(category => {
+                        const children = getChildren(category._id);
+
+                        return (
+                            <section
+                                className="category-card"
+                                key={category._id}
+                            >
+
+                                {/* Main Category */}
+                                <Link href={`/categories/${category._id}`}>
+                                    {category.category_image ? (
+                                        <img
+                                            src={category.category_image}
+                                            alt={category.category_name}
+                                            className="category-image"
+                                        />
+                                    ) : (
+                                        <div className="category-image-placeholder">
+                                            No image
+                                        </div>
+                                    )}
+
+                                    <div className="category-card-content">
+                                        <h3>
+                                            {category.category_name}
+                                        </h3>
+
+                                        <p>
+                                            {children.length} subcategories
+                                        </p>
+
+                                        <span
+                                            className={
+                                                category.is_active
+                                                    ? "status-active"
+                                                    : "status-inactive"
+                                            }
+                                        >
+                                            {category.is_active
+                                                ? "Active"
+                                                : "Inactive"}
+                                        </span>
+                                    </div>
+                                </Link>
+
+                                {/* Main Category Actions */}
+                                {isAdmin && (
+                                    <div className="category-actions">
+                                        <Link
+                                            href={`/categories/${category._id}/edit`}
+                                            className="secondary-button"
+                                        >
+                                            Edit
+                                        </Link>
+
+                                        <button
+                                            type="button"
+                                            className="danger-button"
+                                            onClick={() =>
+                                                handleDelete(category)
+                                            }
+                                        >
+                                            Delete
+                                        </button>
                                     </div>
                                 )}
 
-                                <div className="category-card-content">
-                                    <h3>{category.category_name}</h3>
-                                    <p>
-                                        {getChildren(category._id).length} subcategories
-                                    </p>
-                                    <span className={
-                                        category.is_active
-                                            ? "status-active"
-                                            : "status-inactive"
-                                    }>
-                                        {category.is_active ? "Active" : "Inactive"}
-                                    </span>
-                                </div>
-                            </Link>
+                                {/* Subcategories */}
+                                {children.length > 0 && (
+                                    <div className="subcategory-list">
+                                        <strong>Subcategories</strong>
 
-                            {isAdmin && (
-                                <div className="category-actions">
-                                    <Link
-                                        href={`/categories/${category._id}/edit`}
-                                        className="secondary-button"
-                                    >
-                                        Edit
-                                    </Link>
-                                    <button
-                                        className="danger-button"
-                                        onClick={() => handleDelete(category)}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            )}
+                                        {children.map(child => (
+                                            <div
+                                                className="subcategory-item"
+                                                key={child._id}
+                                            >
+                                                <Link
+                                                    href={`/categories/${child._id}`}
+                                                >
+                                                    {child.category_name}
+                                                </Link>
 
-                            {getChildren(category._id).length > 0 && (
-                                <div className="subcategory-list">
-                                    <strong>Subcategories</strong>
-                                    {getChildren(category._id).map(child => (
-                                        <Link
-                                            key={child._id}
-                                            href={`/categories/${child._id}`}
-                                        >
-                                            {child.category_name}
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
-                        </section>
-                    ))}
+                                                {/* Subcategory Actions */}
+                                                {isAdmin && (
+                                                    <div className="subcategory-actions">
+                                                        <Link
+                                                            href={`/categories/${child._id}/edit`}
+                                                            className="secondary-button"
+                                                        >
+                                                            Edit
+                                                        </Link>
+
+                                                        <button
+                                                            type="button"
+                                                            className="danger-button"
+                                                            onClick={() =>
+                                                                handleDelete(child)
+                                                            }
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                            </section>
+                        );
+                    })}
+
                 </div>
             )}
         </main>

@@ -56,6 +56,7 @@ export const resendVerification = (email) =>
         body: JSON.stringify({ email })
     });
 
+
 // Password recovery
 export const forgetPassword = (email) =>
     userRequest("/forgetpassword", {
@@ -68,6 +69,7 @@ export const resetPassword = (token, password) =>
         method: "POST",
         body: JSON.stringify({ password })
     });
+
 
 // User management
 export const getAllUsers = () =>

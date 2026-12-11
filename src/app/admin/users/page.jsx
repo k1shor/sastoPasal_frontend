@@ -25,6 +25,7 @@ export default function AdminUsersPage() {
             const data = await getAllUsers();
             setUsers(Array.isArray(data) ? data : []);
             setError("");
+            
         } catch (err) {
             setError(err.message);
         } finally {
