@@ -1,4 +1,6 @@
 
+"use client";
+
 import Link from "next/link";
 import WishlistButton from "./WishlistButton";
 
@@ -7,7 +9,7 @@ export default function ProductCard({ product, showWishlist = true }) {
     const firstImage = product.product_image?.[0];
 
     return (
-        <section className="category-card">
+        <div className="product-card-content">
 
             <Link href={`/products/${product._id}`}>
 
@@ -39,10 +41,11 @@ export default function ProductCard({ product, showWishlist = true }) {
 
             </Link>
 
+            {/* Wishlist is displayed only to customers */}
             {showWishlist && (
                 <WishlistButton productId={product._id} />
             )}
 
-        </section>
+        </div>
     );
 }

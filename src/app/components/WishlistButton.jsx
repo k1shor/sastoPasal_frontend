@@ -1,22 +1,22 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addToWishlist } from "../lib/wishlistApi";
 import { getCurrentUser } from "../lib/auth";
 
 export default function WishlistButton({ productId }) {
+    const [isCustomer, setIsCustomer] = useState(false);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
 
-    // Get currently logged-in user
-    const user = getCurrentUser();
+    useEffect(() => {
+        const user = getCurrentUser();
+        setIsCustomer(!!user && Number(user.role) === 0);
+    }, []);
 
-    // Only customers (role 0) can use wishlist
-    if (!user || Number(user.role) !== 0) {
-        return null;
-    }
+    if (!isCustomer) return null;
 
     const handleAddToWishlist = async () => {
         try {
@@ -25,18 +25,12 @@ export default function WishlistButton({ productId }) {
             setError("");
 
             await addToWishlist(productId);
-
-            setMessage("Added to wishlist!");
+            setMessage("Added!");
         } catch (err) {
-            if (err.message?.includes("already in your wishlist")) {
-                setError("Already in your wishlist.");
-            } else if (
-                err.message?.toLowerCase().includes("not logged in") ||
-                err.message?.toLowerCase().includes("token")
-            ) {
-                setError("Please log in to use your wishlist.");
+            if (err.message?.toLowerCase().includes("already")) {
+                setError("Already added");
             } else {
-                setError(err.message || "Could not add to wishlist.");
+                setError(err.message || "Could not add");
             }
         } finally {
             setLoading(false);
@@ -44,25 +38,19 @@ export default function WishlistButton({ productId }) {
     };
 
     return (
-        <div className="wishlist-button-container">
-
+        <div className="wishlist-action-container">
             <button
                 type="button"
-                className="wishlist-button"
+                className="wishlist-action-button"
                 onClick={handleAddToWishlist}
                 disabled={loading}
+                title="Add to Wishlist"
             >
-                {loading ? "Adding..." : "♡ Add to Wishlist"}
+                {loading ? "..." : "♡"}
             </button>
 
-            {message && (
-                <p className="wishlist-success">{message}</p>
-            )}
-
-            {error && (
-                <p className="wishlist-error">{error}</p>
-            )}
-
+            {message && <p className="wishlist-action-success">{message}</p>}
+            {error && <p className="wishlist-action-error">{error}</p>}
         </div>
     );
 }

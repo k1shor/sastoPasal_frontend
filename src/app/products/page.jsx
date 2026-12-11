@@ -1,14 +1,19 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ProductCard from "../components/ProductCard";
 
 import { getActiveProducts } from "@/app/lib/productApi";
 import { getAllCategories } from "@/app/lib/categoryApi";
 
-export default function ProductsPage() {
+import { getCurrentUser, getAuthToken } from "@/app/lib/auth";
+import { addToCart } from "@/app/lib/cartApi";
+
+import WishlistButton from "../components/WishlistButton";
+
+function ProductsContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -20,23 +25,43 @@ export default function ProductsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+    // Customer cart states
+    const [isCustomer, setIsCustomer] = useState(false);
+    const [addingProductId, setAddingProductId] = useState(null);
+    const [cartMessages, setCartMessages] = useState({});
+    const [cartErrors, setCartErrors] = useState({});
+
+    // Search
     const [keyword, setKeyword] = useState(urlSearch);
     const [appliedKeyword, setAppliedKeyword] = useState(
         urlSearch.trim().toLowerCase()
     );
 
+    // Category and condition filters
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedCondition, setSelectedCondition] = useState("");
 
+    // Price filters
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
 
     const [appliedMinPrice, setAppliedMinPrice] = useState(null);
     const [appliedMaxPrice, setAppliedMaxPrice] = useState(null);
 
+    // Sorting
     const [sortBy, setSortBy] = useState("");
 
-    // Fetch active products and categories
+    // Check logged-in customer
+    useEffect(() => {
+        const user = getCurrentUser();
+        const token = getAuthToken();
+
+        setIsCustomer(
+            Boolean(user && token && Number(user.role) === 0)
+        );
+    }, []);
+
+    // Fetch products and categories
     useEffect(() => {
         let isMounted = true;
 
@@ -58,9 +83,11 @@ export default function ProductsPage() {
 
                     setError("");
                 }
-            } catch (error) {
+            } catch (err) {
                 if (isMounted) {
-                    setError(error.message || "Failed to load products.");
+                    setError(
+                        err.message || "Failed to load products."
+                    );
                 }
             } finally {
                 if (isMounted) {
@@ -76,13 +103,48 @@ export default function ProductsPage() {
         };
     }, []);
 
-    // Apply searches received from the navigation bar
+    // Apply search received from navigation bar
     useEffect(() => {
         const searchTerm = urlSearch.trim();
 
         setKeyword(searchTerm);
         setAppliedKeyword(searchTerm.toLowerCase());
     }, [urlSearch]);
+
+    // Add product to customer cart
+    async function handleAddToCart(productId) {
+        try {
+            setAddingProductId(productId);
+
+            setCartMessages(prev => ({
+                ...prev,
+                [productId]: ""
+            }));
+
+            setCartErrors(prev => ({
+                ...prev,
+                [productId]: ""
+            }));
+
+            const data = await addToCart(productId, 1);
+
+            setCartMessages(prev => ({
+                ...prev,
+                [productId]:
+                    data.message || "Product added to cart successfully!"
+            }));
+
+        } catch (err) {
+            setCartErrors(prev => ({
+                ...prev,
+                [productId]:
+                    err.message || "Could not add product to cart."
+            }));
+
+        } finally {
+            setAddingProductId(null);
+        }
+    }
 
     // Search products
     function handleSearch(event) {
@@ -101,7 +163,7 @@ export default function ProductsPage() {
         }
     }
 
-    // Filter by price
+    // Apply price filter
     function handleFilter() {
         if (
             minPrice === "" ||
@@ -110,7 +172,9 @@ export default function ProductsPage() {
             Number(maxPrice) < 0 ||
             Number(minPrice) > Number(maxPrice)
         ) {
-            setError("Please enter a valid minimum and maximum price.");
+            setError(
+                "Please enter a valid minimum and maximum price."
+            );
             return;
         }
 
@@ -119,7 +183,7 @@ export default function ProductsPage() {
         setAppliedMaxPrice(Number(maxPrice));
     }
 
-    // Clear all searches and filters
+    // Clear all filters
     function handleGetAllProducts() {
         setKeyword("");
         setAppliedKeyword("");
@@ -139,8 +203,8 @@ export default function ProductsPage() {
         router.replace("/products");
     }
 
-    // Apply all filters
-    const filteredProducts = products.filter((product) => {
+    // Filter products
+    const filteredProducts = products.filter(product => {
         const productName =
             product.product_name?.toLowerCase() || "";
 
@@ -184,7 +248,7 @@ export default function ProductsPage() {
         );
     });
 
-    // Sort filtered products
+    // Sort products
     const sortedProducts = [...filteredProducts].sort((a, b) => {
         if (sortBy === "price-low") {
             return Number(a.product_price) - Number(b.product_price);
@@ -204,19 +268,25 @@ export default function ProductsPage() {
     return (
         <main className="product-browse-page">
 
+            {/* Page heading */}
             <header className="product-browse-header">
                 <h1>Browse Products</h1>
+
                 <p>
                     Explore new and used products available at Sasto Pasal.
                 </p>
             </header>
 
             {error && (
-                <p className="product-browse-error">{error}</p>
+                <p className="product-browse-error">
+                    {error}
+                </p>
             )}
 
+            {/* Product filters */}
             <section className="product-browse-filters">
 
+                {/* Search */}
                 <div className="product-filter-group">
                     <h2>Search Products</h2>
 
@@ -228,7 +298,7 @@ export default function ProductsPage() {
                             type="text"
                             placeholder="Search by product name or brand"
                             value={keyword}
-                            onChange={(event) =>
+                            onChange={event =>
                                 setKeyword(event.target.value)
                             }
                             className="product-filter-input"
@@ -244,19 +314,20 @@ export default function ProductsPage() {
                     </form>
                 </div>
 
+                {/* Category */}
                 <div className="product-filter-group">
                     <h2>Filter by Category</h2>
 
                     <select
                         value={selectedCategory}
-                        onChange={(event) =>
+                        onChange={event =>
                             setSelectedCategory(event.target.value)
                         }
                         className="product-filter-select"
                     >
                         <option value="">All Categories</option>
 
-                        {categories.map((category) => (
+                        {categories.map(category => (
                             <option
                                 key={category._id}
                                 value={category._id}
@@ -267,12 +338,13 @@ export default function ProductsPage() {
                     </select>
                 </div>
 
+                {/* Condition */}
                 <div className="product-filter-group">
                     <h2>Filter by Condition</h2>
 
                     <select
                         value={selectedCondition}
-                        onChange={(event) =>
+                        onChange={event =>
                             setSelectedCondition(event.target.value)
                         }
                         className="product-filter-select"
@@ -283,6 +355,7 @@ export default function ProductsPage() {
                     </select>
                 </div>
 
+                {/* Price */}
                 <div className="product-filter-group">
                     <h2>Filter by Price</h2>
 
@@ -291,7 +364,7 @@ export default function ProductsPage() {
                             type="number"
                             placeholder="Minimum Price"
                             value={minPrice}
-                            onChange={(event) =>
+                            onChange={event =>
                                 setMinPrice(event.target.value)
                             }
                             min="0"
@@ -302,7 +375,7 @@ export default function ProductsPage() {
                             type="number"
                             placeholder="Maximum Price"
                             value={maxPrice}
-                            onChange={(event) =>
+                            onChange={event =>
                                 setMaxPrice(event.target.value)
                             }
                             min="0"
@@ -320,13 +393,14 @@ export default function ProductsPage() {
                     </div>
                 </div>
 
+                {/* Sorting */}
                 <div className="product-filter-group">
                     <h2>Sort Products</h2>
 
                     <div className="product-filter-controls">
                         <select
                             value={sortBy}
-                            onChange={(event) =>
+                            onChange={event =>
                                 setSortBy(event.target.value)
                             }
                             className="product-filter-select"
@@ -362,7 +436,9 @@ export default function ProductsPage() {
 
             </section>
 
+            {/* Product listing */}
             <section className="product-browse-list">
+
                 <h2>
                     {appliedKeyword
                         ? `Search Results for "${keyword}"`
@@ -377,21 +453,87 @@ export default function ProductsPage() {
                 ) : (
                     <>
                         {!loading && (
-                            <p>Showing {sortedProducts.length} products</p>
+                            <p>
+                                Showing {sortedProducts.length} products
+                            </p>
                         )}
 
                         <div className="category-grid">
-                            {sortedProducts.map((product) => (
-                                <ProductCard
-                                    key={product._id}
-                                    product={product}
-                                />
-                            ))}
+
+                            
+                {sortedProducts.map((product) => (
+                    <section className="category-card" key={product._id}>
+
+                        <ProductCard
+                            product={product}
+                            showWishlist={false}
+                        />
+
+                        {isCustomer && (
+                            <div className="product-actions-row">
+
+                                {/* Wishlist - 25% */}
+                                <div className="wishlist-action-slot">
+                                    <WishlistButton productId={product._id} />
+                                </div>
+
+                                {/* Add to Cart - 75% */}
+                                <div className="cart-action-slot">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleAddToCart(product._id)}
+                                        disabled={
+                                            addingProductId === product._id ||
+                                            product.count_in_stock < 1
+                                        }
+                                        className="cart-action-button"
+                                    >
+                                        {addingProductId === product._id
+                                            ? "Adding..."
+                                            : product.count_in_stock < 1
+                                            ? "Out of Stock"
+                                            : "🛒 Add to Cart"}
+                                    </button>
+                                </div>
+
+                                {cartMessages[product._id] && (
+                                    <p className="cart-action-success">
+                                        {cartMessages[product._id]}
+                                    </p>
+                                )}
+
+                                {cartErrors[product._id] && (
+                                    <p className="cart-action-error">
+                                        {cartErrors[product._id]}
+                                    </p>
+                                )}
+
+                            </div>
+                        )}
+
+                    </section>
+                ))}
+
+
                         </div>
                     </>
                 )}
+
             </section>
 
         </main>
+    );
+}
+
+// Suspense boundary for useSearchParams
+export default function ProductsPage() {
+    return (
+        <Suspense fallback={
+            <main className="product-browse-page">
+                Loading products...
+            </main>
+        }>
+            <ProductsContent />
+        </Suspense>
     );
 }

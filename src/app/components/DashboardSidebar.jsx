@@ -12,7 +12,7 @@ const menus = {
         { name: "Categories", link: "/categories", icon: "▤" },
         { name: "My Cart", link: "/customer/cart", icon: "🛒" },
         { name: "Wishlist", link: "/customer/wishlist", icon: "♡" },
-        { name: "My Orders", link: "/customer/orders", icon: "▣" },
+        { name: "My Orders", link: "/my-orders", icon: "▣" },
         { name: "My Reviews", link: "/customer/reviews", icon: "☆" },
         { name: "My Profile", link: "/customer/profile", icon: "○" }
     ],
